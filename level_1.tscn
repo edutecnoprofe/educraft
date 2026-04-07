@@ -1,0 +1,88 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://level_1.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://player.tscn" id="2_player"]
+[ext_resource type="Texture2D" path="res://Assets/Background/Blue.png" id="3_bg"]
+[ext_resource type="Texture2D" path="res://Assets/Items/Fruits/Apple.png" id="4_apple"]
+[ext_resource type="Texture2D" path="res://Assets/Traps/Spikes/Idle.png" id="5_spike"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1000, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 500)
+
+[node name="Level1" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_mirroring = Vector2(1000, 1000)
+
+[node name="TextureRect" type="TextureRect" parent="ParallaxBackground/ParallaxLayer"]
+offset_left = -2000.0
+offset_top = -2000.0
+offset_right = 2000.0
+offset_bottom = 2000.0
+texture = ExtResource("3_bg")
+stretch_mode = 1
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(0, 0)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="."]
+position = Vector2(0, 100)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D"]
+offset_left = -500.0
+offset_top = -20.0
+offset_right = 500.0
+offset_bottom = 20.0
+color = Color(0.133333, 0.545098, 0.133333, 1)
+
+[node name="WallLeft" type="StaticBody2D" parent="."]
+position = Vector2(-250, -50)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WallLeft"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="ColorRect" type="ColorRect" parent="WallLeft"]
+offset_left = -20.0
+offset_top = -250.0
+offset_right = 20.0
+offset_bottom = 250.0
+color = Color(0.133333, 0.545098, 0.133333, 1)
+
+[node name="WallRight" type="StaticBody2D" parent="."]
+position = Vector2(250, -50)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="ColorRect" type="ColorRect" parent="WallRight"]
+offset_left = -20.0
+offset_top = -250.0
+offset_right = 20.0
+offset_bottom = 250.0
+color = Color(0.133333, 0.545098, 0.133333, 1)
+
+[node name="Collectible" type="Sprite2D" parent="."]
+position = Vector2(100, 30)
+texture = ExtResource("4_apple")
+
+[node name="Spikes" type="Sprite2D" parent="."]
+position = Vector2(-80, 75)
+texture = ExtResource("5_spike")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="BtnBack" type="Button" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 140.0
+offset_bottom = 60.0
+text = "⬅ Volver"

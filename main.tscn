@@ -1,0 +1,140 @@
+[gd_scene load_steps=2 format=3 uid="uid://spritesheet_viewer_main"]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 56)
+theme_override_constants/separation = 12
+
+[node name="LblTitle" type="Label" parent="VBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "🎮 Spritesheet Viewer"
+theme_override_font_sizes/font_size = 22
+
+[node name="BtnUpload" type="Button" parent="VBox/TopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+text = "📂 Cargar Spritesheet"
+theme_override_font_sizes/font_size = 14
+
+[node name="BtnTest" type="Button" parent="VBox/TopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 0)
+disabled = true
+text = "🎮 Probar Nivel"
+theme_override_font_sizes/font_size = 14
+
+[node name="Content" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="PanelSprite" type="Panel" parent="VBox/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TextureSheet" type="TextureRect" parent="VBox/Content/PanelSprite"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 3
+stretch_mode = 5
+
+[node name="HighlightRect" type="ColorRect" parent="VBox/Content/PanelSprite/TextureSheet"]
+layout_mode = 1
+color = Color(0.42, 0.39, 1.0, 0.35)
+visible = false
+
+[node name="PanelAnim" type="Panel" parent="VBox/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AnimFrame" type="TextureRect" parent="VBox/Content/PanelAnim"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 3
+stretch_mode = 5
+
+[node name="Controls" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+theme_override_constants/separation = 16
+
+[node name="LblFPS" type="Label" parent="VBox/Controls"]
+layout_mode = 2
+vertical_alignment = 1
+text = "FPS: 8"
+theme_override_font_sizes/font_size = 13
+
+[node name="SliderFPS" type="HSlider" parent="VBox/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 30.0
+value = 8.0
+
+[node name="InfoBar" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+theme_override_constants/separation = 4
+
+[node name="LblDims" type="Label" parent="VBox/InfoBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Imagen: —"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+
+[node name="LblFrame" type="Label" parent="VBox/InfoBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Frame: —"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+
+[node name="LblCount" type="Label" parent="VBox/InfoBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nº Frames: —"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+
+[node name="LblCurrent" type="Label" parent="VBox/InfoBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Actual: —"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+
+[node name="LblAdvice" type="Label" parent="VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 0)
+autowrap_mode = 3
+text = ""
+theme_override_font_sizes/font_size = 13
+visible = false
