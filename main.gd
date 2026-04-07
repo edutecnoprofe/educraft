@@ -1,33 +1,33 @@
 extends Control
 
 # ── Nodos UI (paths deben coincidir con main.tscn) ────────────────────────────
-@onready var btn_upload       : Button      = $VBox/TopBar/BtnUpload
-@onready var btn_test         : Button      = $VBox/TopBar/BtnTest
-@onready var vbox_main        : VBoxContainer = $VBox
-@onready var lbl_title        : Label       = $VBox/TopBar/LblTitle
-@onready var texture_sheet    : TextureRect = $VBox/Content/PanelSprite/TextureSheet
-@onready var highlight_rect   : ColorRect   = $VBox/Content/PanelSprite/TextureSheet/HighlightRect
-@onready var anim_frame       : TextureRect = $VBox/Content/PanelAnim/AnimFrame
-@onready var slider_fps       : HSlider     = $VBox/Controls/SliderFPS
-@onready var lbl_fps          : Label       = $VBox/Controls/LblFPS
-@onready var lbl_dims         : Label       = $VBox/InfoBar/LblDims
-@onready var lbl_frame_size   : Label       = $VBox/InfoBar/LblFrame
-@onready var lbl_num_frames   : Label       = $VBox/InfoBar/LblCount
-@onready var lbl_current      : Label       = $VBox/InfoBar/LblCurrent
-@onready var lbl_advice       : Label       = $VBox/LblAdvice
+@onready var btn_upload: Button = $VBox/TopBar/BtnUpload
+@onready var btn_test: Button = $VBox/TopBar/BtnTest
+@onready var vbox_main: VBoxContainer = $VBox
+@onready var lbl_title: Label = $VBox/TopBar/LblTitle
+@onready var texture_sheet: TextureRect = $VBox/Content/PanelSprite/TextureSheet
+@onready var highlight_rect: ColorRect = $VBox/Content/PanelSprite/TextureSheet/HighlightRect
+@onready var anim_frame: TextureRect = $VBox/Content/PanelAnim/AnimFrame
+@onready var slider_fps: HSlider = $VBox/Controls/SliderFPS
+@onready var lbl_fps: Label = $VBox/Controls/LblFPS
+@onready var lbl_dims: Label = $VBox/InfoBar/LblDims
+@onready var lbl_frame_size: Label = $VBox/InfoBar/LblFrame
+@onready var lbl_num_frames: Label = $VBox/InfoBar/LblCount
+@onready var lbl_current: Label = $VBox/InfoBar/LblCurrent
+@onready var lbl_advice: Label = $VBox/LblAdvice
 
 # ── Estado ────────────────────────────────────────────────────────────────────
-var _loaded_image     : Image                  = null
-var _frame_size       : int                    = 0
-var _num_frames       : int                    = 0
-var _current_frame    : int                    = 0
-var _fps              : float                  = 8.0
-var _time_accum       : float                  = 0.0
-var _animating        : bool                   = false
-var _frame_textures   : Array[ImageTexture]    = []
+var _loaded_image: Image = null
+var _frame_size: int = 0
+var _num_frames: int = 0
+var _current_frame: int = 0
+var _fps: float = 8.0
+var _time_accum: float = 0.0
+var _animating: bool = false
+var _frame_textures: Array[ImageTexture] = []
 
 # JavaScriptBridge callback (solo web exportado)
-var _js_callback      = null
+var _js_callback = null
 
 # ── _ready ────────────────────────────────────────────────────────────────────
 func _ready() -> void:
@@ -36,7 +36,7 @@ func _ready() -> void:
 	slider_fps.value_changed.connect(_on_fps_changed)
 
 	highlight_rect.visible = false
-	lbl_advice.visible     = false
+	lbl_advice.visible = false
 
 	# Crear callback JS solo en entorno web
 	if OS.has_feature("web"):
@@ -72,8 +72,10 @@ func _on_btn_test_pressed() -> void:
 	vbox_main.visible = false
 	var level_scene = preload("res://level_1.tscn")
 	var level = level_scene.instantiate()
-	add_child(level)
+	# setup() debe llamarse ANTES de add_child() para que _ready() de level_1
+	# ya tenga los datos en caché cuando se ejecute y pueda aplicar el spritesheet
 	level.setup(_frame_textures, _fps, _num_frames)
+	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
 func _on_level_exited() -> void:
@@ -115,8 +117,8 @@ func _on_file_received(args: Array) -> void:
 
 # ── Procesar imagen cargada ───────────────────────────────────────────────────
 func _process_image(img: Image) -> void:
-	_loaded_image   = img
-	_animating      = false
+	_loaded_image = img
+	_animating = false
 	_frame_textures = []
 	btn_test.disabled = false
 
@@ -124,8 +126,8 @@ func _process_image(img: Image) -> void:
 	var h := img.get_height()
 
 	# Frames cuadrados: tamaño = altura; número = ancho / altura
-	_frame_size  = h
-	_num_frames  = int(w / _frame_size) if _frame_size > 0 else 1
+	_frame_size = h
+	_num_frames = int(w / _frame_size) if _frame_size > 0 else 1
 	if _num_frames == 0:
 		_frame_size = w
 		_num_frames = 1
@@ -141,17 +143,17 @@ func _process_image(img: Image) -> void:
 		_show_advice("⚠ El ancho (%d px) no es múltiplo exacto de la altura (%d px). Se usarán %d frames y se ignorarán los píxeles sobrantes." % [w, h, _num_frames])
 
 	# ── Info bar ──
-	lbl_dims.text        = "Imagen: %d×%d px" % [w, h]
-	lbl_frame_size.text  = "Frame: %d×%d px"  % [_frame_size, _frame_size]
-	lbl_num_frames.text  = "Nº Frames: %d"     % _num_frames
-	lbl_current.text     = "Actual: 1/%d"       % _num_frames
+	lbl_dims.text = "Imagen: %d×%d px" % [w, h]
+	lbl_frame_size.text = "Frame: %d×%d px" % [_frame_size, _frame_size]
+	lbl_num_frames.text = "Nº Frames: %d" % _num_frames
+	lbl_current.text = "Actual: 1/%d" % _num_frames
 
 	# ── Spritesheet completo en panel izquierdo ──
 	texture_sheet.texture = ImageTexture.create_from_image(img)
 
 	# ── Pre-extraer frames ──
 	for i in range(_num_frames):
-		var region    := Rect2(i * _frame_size, 0, _frame_size, _frame_size)
+		var region := Rect2(i * _frame_size, 0, _frame_size, _frame_size)
 		var frame_img := img.get_region(region)
 		_frame_textures.append(ImageTexture.create_from_image(frame_img))
 
@@ -163,7 +165,7 @@ func _process_image(img: Image) -> void:
 	_update_highlight()
 
 	_time_accum = 0.0
-	_animating  = true
+	_animating = true
 
 # ── Loop de animación ─────────────────────────────────────────────────────────
 func _process(delta: float) -> void:
@@ -172,7 +174,7 @@ func _process(delta: float) -> void:
 
 	_time_accum += delta
 	if _time_accum >= 1.0 / _fps:
-		_time_accum   = 0.0
+		_time_accum = 0.0
 		_current_frame = (_current_frame + 1) % _num_frames
 
 		# Actualizar frame en panel derecho
@@ -188,20 +190,20 @@ func _process(delta: float) -> void:
 func _update_highlight() -> void:
 	if texture_sheet.texture == null or _frame_size == 0:
 		return
-	var tex_w     : float = float(texture_sheet.texture.get_width())
-	var rect_w    : float = texture_sheet.size.x
-	var scale_x   : float = rect_w / tex_w if tex_w > 0 else 1.0
-	var fw_scaled : float = _frame_size * scale_x
+	var tex_w: float = float(texture_sheet.texture.get_width())
+	var rect_w: float = texture_sheet.size.x
+	var scale_x: float = rect_w / tex_w if tex_w > 0 else 1.0
+	var fw_scaled: float = _frame_size * scale_x
 
 	highlight_rect.position = Vector2(_current_frame * fw_scaled, 0.0)
-	highlight_rect.size     = Vector2(fw_scaled, texture_sheet.size.y)
+	highlight_rect.size = Vector2(fw_scaled, texture_sheet.size.y)
 
 # ── Control FPS ──────────────────────────────────────────────────────────────
 func _on_fps_changed(value: float) -> void:
-	_fps         = value
+	_fps = value
 	lbl_fps.text = "FPS: %d" % int(_fps)
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 func _show_advice(msg: String) -> void:
-	lbl_advice.text    = msg
+	lbl_advice.text = msg
 	lbl_advice.visible = true

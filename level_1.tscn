@@ -1,26 +1,182 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=4 uid="uid://bntbray1ak4e2"]
 
-[ext_resource type="Script" path="res://level_1.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dg4fl5o6cbqiv" path="res://level_1.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://player.tscn" id="2_player"]
-[ext_resource type="Texture2D" path="res://Assets/Background/Blue.png" id="3_bg"]
-[ext_resource type="Texture2D" path="res://Assets/Items/Fruits/Apple.png" id="4_apple"]
-[ext_resource type="Texture2D" path="res://Assets/Traps/Spikes/Idle.png" id="5_spike"]
+[ext_resource type="Texture2D" uid="uid://dqthad8pl8o5n" path="res://Assets/Background/Blue.png" id="3_bg"]
+[ext_resource type="Texture2D" uid="uid://dj5qt8y3h6pfi" path="res://Assets/Terrain/Terrain (16x16).png" id="3_gyffv"]
+[ext_resource type="Texture2D" uid="uid://btf3ma28s8yow" path="res://Assets/Items/Fruits/Apple.png" id="4_apple"]
+[ext_resource type="Texture2D" uid="uid://btccv45mmxryt" path="res://Assets/Traps/Spikes/Idle.png" id="5_spike"]
+[ext_resource type="Texture2D" uid="uid://ro3umyfk3hob" path="res://Assets/Items/Fruits/Cherries.png" id="6_cherry"]
+[ext_resource type="Texture2D" uid="uid://028tofqvup1t" path="res://Assets/Items/Fruits/Kiwi.png" id="7_kiwi"]
+[ext_resource type="Texture2D" uid="uid://dple3sggrk0yo" path="res://Assets/Items/Fruits/Bananas.png" id="8_banana"]
+[ext_resource type="Texture2D" uid="uid://cxh071o06ksih" path="res://Assets/Items/Fruits/Orange.png" id="9_orange"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
-size = Vector2(1000, 40)
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1pe0h"]
+texture = ExtResource("3_gyffv")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+6:0/0 = 0
+6:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+7:0/0 = 0
+7:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+8:0/0 = 0
+8:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+9:0/0 = 0
+10:0/0 = 0
+12:0/0 = 0
+13:0/0 = 0
+14:0/0 = 0
+15:0/0 = 0
+17:0/0 = 0
+18:0/0 = 0
+19:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+6:1/0 = 0
+6:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+7:1/0 = 0
+7:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+8:1/0 = 0
+8:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+9:1/0 = 0
+10:1/0 = 0
+12:1/0 = 0
+13:1/0 = 0
+14:1/0 = 0
+15:1/0 = 0
+17:1/0 = 0
+18:1/0 = 0
+19:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+13:2/0 = 0
+14:2/0 = 0
+15:2/0 = 0
+17:2/0 = 0
+18:2/0 = 0
+19:2/0 = 0
+0:4/0 = 0
+1:4/0 = 0
+2:4/0 = 0
+3:4/0 = 0
+4:4/0 = 0
+6:4/0 = 0
+7:4/0 = 0
+8:4/0 = 0
+9:4/0 = 0
+10:4/0 = 0
+12:4/0 = 0
+13:4/0 = 0
+14:4/0 = 0
+15:4/0 = 0
+17:4/0 = 0
+18:4/0 = 0
+19:4/0 = 0
+20:4/0 = 0
+21:4/0 = 0
+0:5/0 = 0
+1:5/0 = 0
+2:5/0 = 0
+3:5/0 = 0
+4:5/0 = 0
+6:5/0 = 0
+7:5/0 = 0
+8:5/0 = 0
+9:5/0 = 0
+10:5/0 = 0
+12:5/0 = 0
+13:5/0 = 0
+14:5/0 = 0
+15:5/0 = 0
+17:5/0 = 0
+18:5/0 = 0
+19:5/0 = 0
+20:5/0 = 0
+21:5/0 = 0
+0:6/0 = 0
+1:6/0 = 0
+2:6/0 = 0
+6:6/0 = 0
+7:6/0 = 0
+8:6/0 = 0
+13:6/0 = 0
+14:6/0 = 0
+15:6/0 = 0
+17:6/0 = 0
+18:6/0 = 0
+19:6/0 = 0
+0:8/0 = 0
+1:8/0 = 0
+2:8/0 = 0
+3:8/0 = 0
+4:8/0 = 0
+6:8/0 = 0
+7:8/0 = 0
+8:8/0 = 0
+9:8/0 = 0
+10:8/0 = 0
+12:8/0 = 0
+13:8/0 = 0
+14:8/0 = 0
+15:8/0 = 0
+17:8/0 = 0
+18:8/0 = 0
+19:8/0 = 0
+20:8/0 = 0
+0:9/0 = 0
+1:9/0 = 0
+2:9/0 = 0
+3:9/0 = 0
+4:9/0 = 0
+6:9/0 = 0
+7:9/0 = 0
+8:9/0 = 0
+9:9/0 = 0
+10:9/0 = 0
+12:9/0 = 0
+13:9/0 = 0
+14:9/0 = 0
+15:9/0 = 0
+17:9/0 = 0
+18:9/0 = 0
+19:9/0 = 0
+20:9/0 = 0
+0:10/0 = 0
+1:10/0 = 0
+2:10/0 = 0
+6:10/0 = 0
+7:10/0 = 0
+8:10/0 = 0
+13:10/0 = 0
+14:10/0 = 0
+15:10/0 = 0
+18:10/0 = 0
+19:10/0 = 0
+20:10/0 = 0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
-size = Vector2(40, 500)
+[sub_resource type="TileSet" id="TileSet_27bay"]
+physics_layer_0/collision_layer = 1
+sources/0 = SubResource("TileSetAtlasSource_1pe0h")
 
-[node name="Level1" type="Node2D"]
+[node name="Level1" type="Node2D" unique_id=1190976144]
 script = ExtResource("1_script")
 
-[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+[node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1290352080]
 
-[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1990323174]
 motion_mirroring = Vector2(1000, 1000)
 
-[node name="TextureRect" type="TextureRect" parent="ParallaxBackground/ParallaxLayer"]
+[node name="TextureRect" type="TextureRect" parent="ParallaxBackground/ParallaxLayer" unique_id=274532919]
 offset_left = -2000.0
 offset_top = -2000.0
 offset_right = 2000.0
@@ -28,59 +184,47 @@ offset_bottom = 2000.0
 texture = ExtResource("3_bg")
 stretch_mode = 1
 
-[node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector2(0, 0)
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=2116678441]
+tile_map_data = PackedByteArray("AADp/wsAAAAGAAAAAADp/wwAAAAGAAEAAADp/w0AAAAGAAIAAADq/wsAAAAHAAAAAADq/wwAAAAHAAEAAADq/w0AAAAHAAIAAADr/wsAAAAHAAAAAADr/wwAAAAHAAEAAADr/w0AAAAHAAIAAADs/wsAAAAHAAAAAADs/wwAAAAHAAEAAADs/w0AAAAHAAIAAADt/wsAAAAHAAAAAADt/wwAAAAHAAEAAADt/w0AAAAHAAIAAADu/wsAAAAHAAAAAADu/wwAAAAHAAEAAADu/w0AAAAHAAIAAADv/wsAAAAHAAAAAADv/wwAAAAHAAEAAADv/w0AAAAHAAIAAADw/wsAAAAHAAAAAADw/wwAAAAHAAEAAADw/w0AAAAHAAIAAADx/wsAAAAHAAAAAADx/wwAAAAHAAEAAADx/w0AAAAHAAIAAADy/wsAAAAHAAAAAADy/wwAAAAHAAEAAADy/w0AAAAHAAIAAADz/wsAAAAHAAAAAADz/wwAAAAHAAEAAADz/w0AAAAHAAIAAAD0/wsAAAAHAAAAAAD0/wwAAAAHAAEAAAD0/w0AAAAHAAIAAAD1/wsAAAAHAAAAAAD1/wwAAAAHAAEAAAD1/w0AAAAHAAIAAAD2/wsAAAAHAAAAAAD2/wwAAAAHAAEAAAD2/w0AAAAHAAIAAAD3/wsAAAAHAAAAAAD3/wwAAAAHAAEAAAD3/w0AAAAHAAIAAAD4/wsAAAAHAAAAAAD4/wwAAAAHAAEAAAD4/w0AAAAHAAIAAAD5/wsAAAAHAAAAAAD5/wwAAAAHAAEAAAD5/w0AAAAHAAIAAAD6/wsAAAAHAAAAAAD6/wwAAAAHAAEAAAD6/w0AAAAHAAIAAAD7/wsAAAAHAAAAAAD7/wwAAAAHAAEAAAD7/w0AAAAHAAIAAAD8/wsAAAAHAAAAAAD8/wwAAAAHAAEAAAD8/w0AAAAHAAIAAAD9/wsAAAAHAAAAAAD9/wwAAAAHAAEAAAD9/w0AAAAHAAIAAAD+/wsAAAAHAAAAAAD+/wwAAAAHAAEAAAD+/w0AAAAHAAIAAAD//wsAAAAHAAAAAAD//wwAAAAHAAEAAAD//w0AAAAHAAIAAAAAAAsAAAAHAAAAAAAAAAwAAAAHAAEAAAAAAA0AAAAHAAIAAAABAAsAAAAHAAAAAAABAAwAAAAHAAEAAAABAA0AAAAHAAIAAAACAAsAAAAHAAAAAAACAAwAAAAHAAEAAAACAA0AAAAHAAIAAAADAAsAAAAHAAAAAAADAAwAAAAHAAEAAAADAA0AAAAHAAIAAAAEAAsAAAAHAAAAAAAEAAwAAAAHAAEAAAAEAA0AAAAHAAIAAAAFAAsAAAAHAAAAAAAFAAwAAAAHAAEAAAAFAA0AAAAHAAIAAAAGAAsAAAAHAAAAAAAGAAwAAAAHAAEAAAAGAA0AAAAHAAIAAAAHAAsAAAAHAAAAAAAHAAwAAAAHAAEAAAAHAA0AAAAHAAIAAAAIAAsAAAAHAAAAAAAIAAwAAAAHAAEAAAAIAA0AAAAHAAIAAAAJAAsAAAAHAAAAAAAJAAwAAAAHAAEAAAAJAA0AAAAHAAIAAAAKAAsAAAAHAAAAAAAKAAwAAAAHAAEAAAAKAA0AAAAHAAIAAAALAAsAAAAHAAAAAAALAAwAAAAHAAEAAAALAA0AAAAHAAIAAAAMAAsAAAAHAAAAAAAMAAwAAAAHAAEAAAAMAA0AAAAHAAIAAAANAAsAAAAHAAAAAAANAAwAAAAHAAEAAAANAA0AAAAHAAIAAAAOAAsAAAAHAAAAAAAOAAwAAAAHAAEAAAAOAA0AAAAHAAIAAAAPAAsAAAAHAAAAAAAPAAwAAAAHAAEAAAAPAA0AAAAHAAIAAAAQAAsAAAAHAAAAAAAQAAwAAAAHAAEAAAAQAA0AAAAHAAIAAAARAAsAAAAHAAAAAAARAAwAAAAHAAEAAAARAA0AAAAHAAIAAAASAAsAAAAHAAAAAAASAAwAAAAHAAEAAAASAA0AAAAHAAIAAAATAAsAAAAHAAAAAAATAAwAAAAHAAEAAAATAA0AAAAHAAIAAAAUAAsAAAAHAAAAAAAUAAwAAAAHAAEAAAAUAA0AAAAHAAIAAAAVAAsAAAAHAAAAAAAVAAwAAAAHAAEAAAAVAA0AAAAHAAIAAAAWAAsAAAAIAAAAAAAWAAwAAAAIAAEAAAAWAA0AAAAIAAIAAAAIAAUAAAAGAAAAAAAIAAYAAAAGAAEAAAAIAAcAAAAGAAIAAAAJAAUAAAAHAAAAAAAJAAYAAAAHAAEAAAAJAAcAAAAHAAIAAAAKAAUAAAAIAAAAAAAKAAYAAAAIAAEAAAAKAAcAAAAIAAIAAAANAAMAAAAGAAAAAAANAAQAAAAGAAEAAAANAAUAAAAGAAIAAAAOAAMAAAAHAAAAAAAOAAQAAAAHAAEAAAAOAAUAAAAHAAIAAAAPAAMAAAAIAAAAAAAPAAQAAAAIAAEAAAAPAAUAAAAIAAIAAAARAAEAAAAGAAAAAAARAAIAAAAGAAEAAAARAAMAAAAGAAIAAAASAAEAAAAHAAAAAAASAAIAAAAHAAEAAAASAAMAAAAHAAIAAAATAAEAAAAIAAAAAAATAAIAAAAIAAEAAAATAAMAAAAIAAIAAAAEAAYAAAAGAAAAAAAEAAcAAAAGAAEAAAAEAAgAAAAGAAIAAAAFAAYAAAAHAAAAAAAFAAcAAAAHAAEAAAAFAAgAAAAHAAIAAAAGAAYAAAAIAAAAAAAGAAcAAAAIAAEAAAAGAAgAAAAIAAIAAAD8/wYAAAAGAAAAAAD8/wcAAAAGAAEAAAD8/wgAAAAGAAIAAAD9/wYAAAAHAAAAAAD9/wcAAAAHAAEAAAD9/wgAAAAHAAIAAAD+/wYAAAAIAAAAAAD+/wcAAAAIAAEAAAD+/wgAAAAIAAIAAAD3/wYAAAAGAAAAAAD3/wcAAAAGAAEAAAD3/wgAAAAGAAIAAAD4/wYAAAAHAAAAAAD4/wcAAAAHAAEAAAD4/wgAAAAHAAIAAAD5/wYAAAAIAAAAAAD5/wcAAAAIAAEAAAD5/wgAAAAIAAIAAADy/wYAAAAGAAAAAADy/wcAAAAGAAEAAADy/wgAAAAGAAIAAADz/wYAAAAHAAAAAADz/wcAAAAHAAEAAADz/wgAAAAHAAIAAAD0/wYAAAAIAAAAAAD0/wcAAAAIAAEAAAD0/wgAAAAIAAIAAADs/wIAAAAGAAAAAADs/wMAAAAGAAEAAADs/wQAAAAGAAIAAADt/wIAAAAHAAAAAADt/wMAAAAHAAEAAADt/wQAAAAHAAIAAADu/wIAAAAIAAAAAADu/wMAAAAIAAEAAADu/wQAAAAIAAIAAAATAAYAAAAGAAAAAAATAAcAAAAGAAEAAAATAAgAAAAGAAIAAAAUAAYAAAAHAAAAAAAUAAcAAAAHAAEAAAAUAAgAAAAHAAIAAAAVAAYAAAAIAAAAAAAVAAcAAAAIAAEAAAAVAAgAAAAIAAIAAADq/wYAAAAGAAAAAADq/wcAAAAGAAEAAADq/wgAAAAGAAIAAADr/wYAAAAHAAAAAADr/wcAAAAHAAEAAADr/wgAAAAHAAIAAADs/wYAAAAIAAAAAADs/wcAAAAIAAEAAADs/wgAAAAIAAIAAADw//3/AAAGAAAAAADw//7/AAAGAAEAAADw////AAAGAAIAAADx//3/AAAHAAAAAADx//7/AAAHAAEAAADx////AAAHAAIAAADy//3/AAAIAAAAAADy//7/AAAIAAEAAADy////AAAIAAIAAAD0//v/AAAGAAAAAAD0//z/AAAGAAEAAAD0//3/AAAGAAIAAAD1//v/AAAHAAAAAAD1//z/AAAHAAEAAAD1//3/AAAHAAIAAAD2//v/AAAIAAAAAAD2//z/AAAIAAEAAAD2//3/AAAIAAIAAAD4//n/AAAGAAAAAAD4//r/AAAGAAEAAAD4//v/AAAGAAIAAAD5//n/AAAHAAAAAAD5//r/AAAHAAEAAAD5//v/AAAHAAIAAAD6//n/AAAIAAAAAAD6//r/AAAIAAEAAAD6//v/AAAIAAIAAAA=")
+tile_set = SubResource("TileSet_27bay")
 
-[node name="StaticBody2D" type="StaticBody2D" parent="."]
-position = Vector2(0, 100)
+[node name="Player" parent="." unique_id=1517246398 instance=ExtResource("2_player")]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D"]
-shape = SubResource("RectangleShape2D_floor")
-
-[node name="ColorRect" type="ColorRect" parent="StaticBody2D"]
-offset_left = -500.0
-offset_top = -20.0
-offset_right = 500.0
-offset_bottom = 20.0
-color = Color(0.133333, 0.545098, 0.133333, 1)
-
-[node name="WallLeft" type="StaticBody2D" parent="."]
-position = Vector2(-250, -50)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="WallLeft"]
-shape = SubResource("RectangleShape2D_wall")
-
-[node name="ColorRect" type="ColorRect" parent="WallLeft"]
-offset_left = -20.0
-offset_top = -250.0
-offset_right = 20.0
-offset_bottom = 250.0
-color = Color(0.133333, 0.545098, 0.133333, 1)
-
-[node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(250, -50)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
-shape = SubResource("RectangleShape2D_wall")
-
-[node name="ColorRect" type="ColorRect" parent="WallRight"]
-offset_left = -20.0
-offset_top = -250.0
-offset_right = 20.0
-offset_bottom = 250.0
-color = Color(0.133333, 0.545098, 0.133333, 1)
-
-[node name="Collectible" type="Sprite2D" parent="."]
-position = Vector2(100, 30)
+[node name="Apple" type="Sprite2D" parent="." unique_id=82057773]
+position = Vector2(-248, 16)
 texture = ExtResource("4_apple")
 
-[node name="Spikes" type="Sprite2D" parent="."]
-position = Vector2(-80, 75)
+[node name="Cherry" type="Sprite2D" parent="." unique_id=493612860]
+position = Vector2(208, -16)
+texture = ExtResource("6_cherry")
+
+[node name="Kiwi" type="Sprite2D" parent="." unique_id=469195181]
+position = Vector2(-80, -80)
+texture = ExtResource("7_kiwi")
+
+[node name="Banana" type="Sprite2D" parent="." unique_id=113192606]
+position = Vector2(80, -80)
+texture = ExtResource("8_banana")
+
+[node name="Orange" type="Sprite2D" parent="." unique_id=1669493261]
+position = Vector2(0, -208)
+texture = ExtResource("9_orange")
+
+[node name="Spikes1" type="Sprite2D" parent="." unique_id=619478447]
+position = Vector2(-50, 88)
 texture = ExtResource("5_spike")
 
-[node name="CanvasLayer" type="CanvasLayer" parent="."]
+[node name="Spikes2" type="Sprite2D" parent="." unique_id=2089829120]
+position = Vector2(200, 88)
+texture = ExtResource("5_spike")
 
-[node name="BtnBack" type="Button" parent="CanvasLayer"]
+[node name="Spikes3" type="Sprite2D" parent="." unique_id=671375830]
+position = Vector2(-180, 88)
+texture = ExtResource("5_spike")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=471972332]
+
+[node name="BtnBack" type="Button" parent="CanvasLayer" unique_id=1807847754]
 offset_left = 20.0
 offset_top = 20.0
 offset_right = 140.0
