@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Be+Vietnam+Pro:wght@400;500;600&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                "surface-tint": "#005da4",
+                "error": "#b31b25",
+                "surface-container-highest": "#d0ddff",
+                "on-tertiary-container": "#5e4800",
+                "tertiary-fixed-dim": "#ecc55c",
+                "tertiary-fixed": "#fbd368",
+                "primary-dim": "#005190",
+                "error-container": "#fb5151",
+                "on-surface": "#1c2e51",
+                "surface-container-low": "#edf0ff",
+                "surface-container-high": "#d8e2ff",
+                "primary": "#005da4",
+                "secondary-fixed-dim": "#87e8ae",
+                "on-primary-fixed": "#000000",
+                "surface": "#f5f6ff",
+                "primary-fixed": "#4fa4ff",
+                "background": "#f5f6ff",
+                "tertiary-container": "#fbd368",
+                "surface-container-lowest": "#ffffff",
+                "secondary-fixed": "#95f7bb",
+                "primary-fixed-dim": "#3996f3",
+                "on-primary-container": "#002444",
+                "surface-container": "#e0e8ff",
+                "tertiary": "#725800",
+                "on-error": "#ffefee",
+                "on-background": "#1c2e51",
+                "secondary": "#00693f",
+                "on-tertiary-fixed-variant": "#695100",
+                "primary-container": "#4fa4ff",
+                "on-tertiary-fixed": "#473600",
+                "on-surface-variant": "#4a5b80",
+                "on-secondary-fixed-variant": "#00693f",
+                "outline": "#65779d",
+                "on-primary-fixed-variant": "#002d54",
+                "surface-dim": "#c3d4ff",
+                "on-error-container": "#570008",
+                "surface-variant": "#d0ddff",
+                "surface-bright": "#f5f6ff",
+                "on-tertiary": "#fff1d7",
+                "on-primary": "#edf3ff",
+                "inverse-primary": "#47a1ff",
+                "outline-variant": "#9badd7",
+                "inverse-on-surface": "#8b9dc6",
+                "secondary-container": "#95f7bb",
+                "secondary-dim": "#005c36",
+                "error-dim": "#9f0519",
+                "inverse-surface": "#000d28",
+                "on-secondary-fixed": "#004a2a",
+                "tertiary-dim": "#644c00",
+                "on-secondary-container": "#005e38",
+                "on-secondary": "#cbffda"
+            },
+            "borderRadius": {
+                "DEFAULT": "1rem",
+                "lg": "2rem",
+                "xl": "3rem",
+                "full": "9999px"
+            },
+            "fontFamily": {
+                "headline": ["Plus Jakarta Sans"],
+                "body": ["Be Vietnam Pro"],
+                "label": ["Be Vietnam Pro"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .grid-pattern {
+            background-image: radial-gradient(circle at 1px 1px, #d8e2ff 1px, transparent 0);
+            background-size: 40px 40px;
+        }
+    </style>
+</head>
+<body class="bg-surface font-body text-on-surface">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full px-6 py-4 bg-[#f5f6ff] dark:bg-slate-950 flex justify-between items-center z-50">
+<div class="flex items-center gap-4">
+<span class="text-2xl font-black text-[#005da4] dark:text-blue-400 font-headline">Sprite Studio</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="p-2 text-[#1c2e51] hover:bg-[#edf0ff] transition-colors rounded-xl flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+<button class="p-2 text-[#1c2e51] hover:bg-[#edf0ff] transition-colors rounded-xl flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="h-10 w-10 rounded-full bg-primary-container flex items-center justify-center overflow-hidden ml-2 shadow-sm">
+<img alt="User profile" data-alt="close-up portrait of a friendly cartoon avatar child with bright curious eyes and a cheerful smile in a soft 3d style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqSVDtwwhl58IbZPJm7smtFi1pYlv7ts_jc4l3xbvkmDjFhRnP6jrX8fntjdJD87Uv4e-yqkxJTK5prexC7BvSoFB_O_IF-xYlM8DFoEcW_LB9fUonFWbVIvnqOkixChdpljQfav8VT068zJAXnhYkHFUe8gF9mcxY2JpD4q8obzNVMgm6m-2R5DH7PJA4k9r0ctSsMUlJlO6yQcYb_OGKe-gQXRKEJT8b2czW8ulYsyD1pz1vLsjxwo4KJpbHLzckWRB8eomc0Vw1"/>
+</div>
+</div>
+</header>
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-screen w-64 bg-white/70 backdrop-blur-xl flex flex-col py-8 z-40 shadow-[0_20px_40px_rgba(28,46,81,0.06)] pt-24">
+<div class="px-6 mb-8">
+<div class="flex items-center gap-3 mb-2">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white" data-icon="edit">edit</span>
+</div>
+<div>
+<h2 class="text-lg font-bold text-[#1c2e51] font-headline">New Sprite</h2>
+<p class="text-xs text-on-surface-variant font-semibold">V 1.0</p>
+</div>
+</div>
+</div>
+<div class="flex-1 space-y-1">
+<div class="flex items-center gap-3 bg-[#edf0ff] text-[#005da4] rounded-2xl p-4 mx-4 active:scale-95 transition-transform duration-200 cursor-pointer">
+<span class="material-symbols-outlined" data-icon="edit">edit</span>
+<span class="font-plus-jakarta-sans text-sm font-bold">Editor</span>
+</div>
+<div class="flex items-center gap-3 text-[#1c2e51] p-4 mx-4 hover:bg-[#f5f6ff] rounded-2xl transition-all cursor-pointer">
+<span class="material-symbols-outlined" data-icon="folder_open">folder_open</span>
+<span class="font-plus-jakarta-sans text-sm font-semibold">Library</span>
+</div>
+<div class="flex items-center gap-3 text-[#1c2e51] p-4 mx-4 hover:bg-[#f5f6ff] rounded-2xl transition-all cursor-pointer">
+<span class="material-symbols-outlined" data-icon="auto_graph">auto_graph</span>
+<span class="font-plus-jakarta-sans text-sm font-semibold">Timeline</span>
+</div>
+<div class="flex items-center gap-3 text-[#1c2e51] p-4 mx-4 hover:bg-[#f5f6ff] rounded-2xl transition-all cursor-pointer">
+<span class="material-symbols-outlined" data-icon="ios_share">ios_share</span>
+<span class="font-plus-jakarta-sans text-sm font-semibold">Export</span>
+</div>
+</div>
+<div class="px-4 mt-auto">
+<button class="w-full py-4 bg-primary text-on-primary rounded-xl font-bold active:scale-95 transition-transform shadow-md">
+                Save Work
+            </button>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="ml-64 pt-24 pb-32 px-8 min-h-screen">
+<div class="flex flex-col gap-8">
+<!-- Spritesheet Partition View (Horizontal Optimized) -->
+<div class="w-full bg-surface-container-low rounded-xl relative overflow-hidden flex flex-col group min-h-[400px]">
+<div class="p-6 flex justify-between items-center">
+<h3 class="text-headline-md font-bold font-headline text-primary">Spritesheet Partition</h3>
+<div class="flex gap-2">
+<button class="bg-surface-container-lowest p-2 rounded-lg text-primary shadow-sm active:scale-90 transition-transform">
+<span class="material-symbols-outlined" data-icon="zoom_in">zoom_in</span>
+</button>
+<button class="bg-surface-container-lowest p-2 rounded-lg text-primary shadow-sm active:scale-90 transition-transform">
+<span class="material-symbols-outlined" data-icon="zoom_out">zoom_out</span>
+</button>
+</div>
+</div>
+<div class="flex-1 m-6 mt-0 bg-surface-container-lowest rounded-lg overflow-x-auto relative shadow-inner grid-pattern flex items-center justify-center border-2 border-dashed border-outline-variant/20 py-12">
+<!-- Sprite Sheet Placement - Horizontal Strip -->
+<div class="relative min-w-fit shadow-2xl">
+<img alt="Horizontal Sprite Strip" class="h-48 w-auto opacity-90 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9qIiceTyH6hEaj9jORty0bWeLG0DHD4KOxnJJtvAuFOh7b91JtVrz50ZTapUx-ZN0oJmeZtoUbsajxMmVeMqkpmHw89J7yEtqVUJEtH5lpylOqqNHCxMDXyPIz13FnE43cRlYfRcj6sG1T1NVak2yyWZisscaI_ex3Zy7g4jw6LjtYeBikA2G-wJGl1HNBT5bmQxgn9buQIwqaKtwYxx2MM_KhGVPPnN-pYFxwc9f7zIqqjN4iVYpNPZj5ixatfBleoR_Oc77Kszb"/>
+<!-- Vertical-only Grid Overlay -->
+<div class="absolute inset-0 flex">
+<div class="flex-1 border-r-2 border-primary/40 bg-primary/5"></div>
+<div class="flex-1 border-r-2 border-primary/40 bg-primary/5"></div>
+<div class="flex-1 border-r-2 border-primary/40 bg-primary/5"></div>
+<div class="flex-1 border-r-2 border-primary/40 bg-primary/5"></div>
+<div class="flex-1 bg-primary/5"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Controls & Preview (Horizontal Layout Underneath) -->
+<div class="flex flex-wrap lg:flex-nowrap gap-6 w-full">
+<!-- Frame Settings (Moved from sidebar) -->
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0_20px_40px_rgba(28,46,81,0.06)] border border-white flex-[1] min-w-[280px]">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-primary" data-icon="grid_view">grid_view</span>
+<h4 class="font-headline font-bold text-on-surface">Frame Settings</h4>
+</div>
+<div class="grid gap-4">
+<div class="space-y-2">
+<label class="text-xs font-bold text-on-surface-variant px-1 uppercase tracking-wider">Total Frames</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low border-none rounded-xl px-4 py-3 font-bold text-primary focus:ring-2 focus:ring-primary appearance-none" type="number" value="5"/>
+<div class="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col pointer-events-none opacity-40">
+<span class="material-symbols-outlined text-sm leading-none" data-icon="arrow_drop_up">arrow_drop_up</span>
+<span class="material-symbols-outlined text-sm leading-none" data-icon="arrow_drop_down">arrow_drop_down</span>
+</div>
+</div>
+</div>
+<div class="pt-2">
+<button class="w-full bg-surface-container-high py-3 rounded-xl text-primary font-bold active:scale-95 transition-transform text-sm">Update Grid</button>
+</div>
+</div>
+</div>
+<!-- Animation Preview (Moved from sidebar) -->
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0_20px_40px_rgba(28,46,81,0.06)] border border-white flex-[2] min-w-[400px] flex flex-col md:flex-row gap-6">
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-secondary" data-icon="movie">movie</span>
+<h4 class="font-headline font-bold text-on-surface">Preview</h4>
+</div>
+<div class="h-40 bg-surface rounded-lg flex items-center justify-center relative overflow-hidden border border-surface-container">
+<img alt="Animation Preview" class="w-24 h-24 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPkaRMAdDAq1rQfr3sYqaBSrjOI-XCEyQVHXbvHmOsng-f8RGQ7z3GZV6vlvnwagN0v9-W-p523V9BuiF_U9XycqKea-Yql38qJjq6nzf7DB3r_oZplIW4s4eMcG7nKO11ZmktoVDCjKFeBZzxqqwgdIG82TNNkR6pLf7bgFYIr9iJRmh78zHKGUWSikJkIa27RbVGA4gFNiY431wwYGG8rjbYGX__tVsk7X8xaKC6B2RWDL-NIInhcK8Znf18wlmvWRdDMeHEeUhC"/>
+<div class="absolute bottom-2 right-2">
+<span class="material-symbols-outlined text-primary/30 text-2xl" data-icon="loop">loop</span>
+</div>
+</div>
+</div>
+<div class="flex-1 flex flex-col justify-center">
+<div class="mb-4">
+<label class="text-xs font-bold text-on-surface-variant px-1 uppercase tracking-wider block mb-4 text-center">Playback Speed</label>
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-on-surface-variant text-sm" data-icon="turtle">egg</span>
+<div class="flex-1 h-3 bg-surface-container rounded-full relative">
+<div class="absolute left-0 top-0 h-full w-2/3 bg-primary rounded-full"></div>
+<div class="absolute left-2/3 top-1/2 -translate-y-1/2 w-6 h-6 bg-white border-[3px] border-primary rounded-full shadow-lg cursor-pointer"></div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-sm" data-icon="rabbit">pets</span>
+</div>
+<p class="text-center text-xs font-black text-primary mt-4">1.5x SPEED</p>
+</div>
+<div class="flex gap-2">
+<button class="flex-1 bg-surface-container-high py-3 rounded-xl text-primary font-bold active:scale-95 transition-transform text-sm">Reset</button>
+<button class="flex-[1.5] bg-primary py-3 rounded-xl text-on-primary font-bold shadow-md active:scale-95 transition-transform bg-gradient-to-br from-primary to-primary-dim text-sm">Save Changes</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Bottom Playback Controls -->
+<div class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-8 bg-white/70 backdrop-blur-2xl rounded-full px-10 py-3 shadow-[0_20px_40px_rgba(28,46,81,0.06)] min-w-[360px] border border-white">
+<button class="flex flex-col items-center justify-center text-[#1c2e51] hover:bg-[#edf0ff] p-3 rounded-full transition-all active:scale-90">
+<span class="material-symbols-outlined" data-icon="skip_previous">skip_previous</span>
+<span class="font-be-vietnam-pro text-[10px] font-medium mt-1">Prev</span>
+</button>
+<button class="flex flex-col items-center justify-center bg-[#00693f] text-white rounded-full p-4 active:scale-90 transition-transform shadow-lg">
+<span class="material-symbols-outlined" data-icon="play_arrow" data-weight="fill">play_arrow</span>
+</button>
+<button class="flex flex-col items-center justify-center text-[#1c2e51] hover:bg-[#edf0ff] p-3 rounded-full transition-all active:scale-90">
+<span class="material-symbols-outlined" data-icon="pause">pause</span>
+<span class="font-be-vietnam-pro text-[10px] font-medium mt-1">Pause</span>
+</button>
+<button class="flex flex-col items-center justify-center text-[#1c2e51] hover:bg-[#edf0ff] p-3 rounded-full transition-all active:scale-90">
+<span class="material-symbols-outlined text-secondary" data-icon="repeat">repeat</span>
+<span class="font-be-vietnam-pro text-[10px] font-medium mt-1">Loop</span>
+</button>
+</div>
+</body></html>

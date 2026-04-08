@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SpriteCraft - Game Level Preview</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800;900&amp;family=Be+Vietnam+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-error": "#ffefee",
+                    "on-tertiary": "#fff1d7",
+                    "on-tertiary-fixed": "#473600",
+                    "surface-tint": "#005da4",
+                    "inverse-surface": "#000d28",
+                    "surface-container-high": "#d8e2ff",
+                    "surface-container-highest": "#d0ddff",
+                    "tertiary-container": "#fbd368",
+                    "error-container": "#fb5151",
+                    "primary-fixed-dim": "#3996f3",
+                    "surface": "#f5f6ff",
+                    "outline": "#65779d",
+                    "background": "#f5f6ff",
+                    "on-primary-fixed-variant": "#002d54",
+                    "on-background": "#1c2e51",
+                    "tertiary-dim": "#644c00",
+                    "secondary-dim": "#005c36",
+                    "surface-container-lowest": "#ffffff",
+                    "on-secondary": "#cbffda",
+                    "on-secondary-container": "#005e38",
+                    "outline-variant": "#9badd7",
+                    "primary-container": "#4fa4ff",
+                    "on-surface-variant": "#4a5b80",
+                    "primary-fixed": "#4fa4ff",
+                    "inverse-primary": "#47a1ff",
+                    "tertiary-fixed-dim": "#ecc55c",
+                    "error-dim": "#9f0519",
+                    "secondary-fixed": "#95f7bb",
+                    "tertiary-fixed": "#fbd368",
+                    "on-surface": "#1c2e51",
+                    "error": "#b31b25",
+                    "on-tertiary-container": "#5e4800",
+                    "on-error-container": "#570008",
+                    "primary": "#005da4",
+                    "on-secondary-fixed": "#004a2a",
+                    "on-primary-container": "#002444",
+                    "inverse-on-surface": "#8b9dc6",
+                    "on-primary": "#edf3ff",
+                    "surface-dim": "#c3d4ff",
+                    "surface-container-low": "#edf0ff",
+                    "secondary-container": "#95f7bb",
+                    "secondary-fixed-dim": "#87e8ae",
+                    "tertiary": "#725800",
+                    "on-primary-fixed": "#000000",
+                    "on-secondary-fixed-variant": "#00693f",
+                    "primary-dim": "#005190",
+                    "secondary": "#00693f",
+                    "surface-container": "#e0e8ff",
+                    "surface-variant": "#d0ddff",
+                    "surface-bright": "#f5f6ff",
+                    "on-tertiary-fixed-variant": "#695100"
+            },
+            "borderRadius": {
+                    "DEFAULT": "1rem",
+                    "lg": "2rem",
+                    "xl": "3rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Plus Jakarta Sans"],
+                    "body": ["Be Vietnam Pro"],
+                    "label": ["Be Vietnam Pro"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="bg-surface font-body text-on-surface antialiased overflow-hidden">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-blue-50/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-sm">
+<div class="flex justify-between items-center px-8 py-4 max-w-7xl mx-auto w-full">
+<div class="text-2xl font-black text-blue-800 dark:text-blue-200 tracking-tighter">
+                SpriteCraft
+            </div>
+<nav class="hidden md:flex items-center gap-8 font-headline font-bold text-lg tracking-tight">
+<a class="text-slate-500 dark:text-slate-400 hover:text-blue-600 transition-all duration-200" href="#">Upload</a>
+<a class="text-blue-700 dark:text-blue-400 border-b-4 border-blue-600 dark:border-blue-400 pb-1 transition-all duration-200" href="#">Preview</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-blue-600 transition-all duration-200" href="#">Play</a>
+</nav>
+<div class="flex items-center gap-4">
+<button class="p-2 rounded-full hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-blue-700 dark:text-blue-400">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<main class="h-screen pt-20 flex overflow-hidden">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col h-full w-64 bg-slate-50 dark:bg-slate-950 rounded-r-3xl shadow-xl py-8 z-40">
+<div class="px-6 mb-8">
+<h2 class="text-xl font-bold text-blue-900 dark:text-blue-100 font-headline">Creator Hub</h2>
+<p class="text-sm text-on-surface-variant">Level 5 Apprentice</p>
+</div>
+<nav class="flex flex-col gap-2">
+<a class="text-slate-600 dark:text-slate-400 mx-2 px-4 py-3 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl transition-all" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined">edit_square</span>
+<span class="font-headline font-medium">Workshop</span>
+</div>
+</a>
+<a class="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 rounded-xl mx-2 px-4 py-3 font-bold" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-headline">Assets</span>
+</div>
+</a>
+<a class="text-slate-600 dark:text-slate-400 mx-2 px-4 py-3 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl transition-all" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined">school</span>
+<span class="font-headline font-medium">Tutorials</span>
+</div>
+</a>
+<a class="text-slate-600 dark:text-slate-400 mx-2 px-4 py-3 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl transition-all" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-headline font-medium">Settings</span>
+</div>
+</a>
+</nav>
+</aside>
+<!-- Main Canvas Area -->
+<section class="flex-1 relative flex flex-col items-center justify-center p-8 bg-surface">
+<!-- Level Canvas (Bento Grid Inspired Layout) -->
+<div class="w-full h-full max-w-6xl mx-auto flex flex-col gap-6">
+<!-- Toolbar/Return -->
+<div class="flex justify-between items-center px-4">
+<button class="flex items-center gap-2 px-6 py-3 bg-surface-container-high text-primary font-bold rounded-xl hover:bg-surface-container-highest transition-all active:scale-95">
+<span class="material-symbols-outlined">arrow_back</span>
+<span>Back to Workshop</span>
+</button>
+<div class="glass-panel px-6 py-3 rounded-full flex items-center gap-6 shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">check_circle</span>
+<span class="font-headline font-bold text-on-surface">Level: Grasslands 01</span>
+</div>
+<div class="h-4 w-px bg-outline-variant/30"></div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary">speed</span>
+<span class="font-headline font-bold text-on-surface">60 FPS</span>
+</div>
+</div>
+</div>
+<!-- Game World Viewport -->
+<div class="flex-1 bg-surface-container-low rounded-xl relative overflow-hidden shadow-2xl border-4 border-surface-container-highest">
+<!-- Parallax Background Elements -->
+<div class="absolute inset-0 z-0">
+<img class="w-full h-full object-cover opacity-20" data-alt="whimsical 2D vector style landscape background with rolling soft hills, puffy stylized clouds, and a gentle blue gradient sky" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDoXuxzZ7KscRNbx_rmAJGOi34-Uvc60lhCN6gGMF98cQG-qw9K17Em4B-2mhHqUJisl0kVISZYtRuaAEvtqhdE7jFMHhZ1OLwd3gUcXEk7IAQ9UfxA3V561blRSwoc-ter1RvnSomeC1n4I63IdT6EKbr3alwBFJanrVh4SYe90jOfwYHUZJOr7ISMynLXowC74bhjOX7cURuGuxKKMul_EQu4q_nmXOZZG3XyqI6I1oruY8EAdZ3EtvI1clmSzKE8i6rREpRKCvXX"/>
+</div>
+<!-- Level Platforms (Mockup) -->
+<div class="absolute inset-0 z-10 flex flex-col justify-end p-12">
+<!-- Floating Blocks -->
+<div class="flex gap-4 mb-24 ml-48">
+<div class="w-24 h-12 bg-primary-container rounded-lg shadow-lg flex items-center justify-center">
+<div class="w-full h-2 bg-primary/20 rounded-t-lg"></div>
+</div>
+<div class="w-24 h-12 bg-primary-container rounded-lg shadow-lg"></div>
+</div>
+<!-- Main Ground -->
+<div class="w-full h-32 bg-secondary/80 rounded-t-xl flex flex-col">
+<div class="w-full h-4 bg-secondary-container rounded-t-xl opacity-50"></div>
+<div class="flex-1 flex items-center justify-around opacity-20">
+<span class="material-symbols-outlined text-4xl">grass</span>
+<span class="material-symbols-outlined text-4xl">grass</span>
+<span class="material-symbols-outlined text-4xl">grass</span>
+<span class="material-symbols-outlined text-4xl">grass</span>
+<span class="material-symbols-outlined text-4xl">grass</span>
+</div>
+</div>
+</div>
+<!-- Character Sprite (Mockup) -->
+<div class="absolute bottom-44 left-32 z-20 transition-all duration-300 transform translate-x-0">
+<div class="relative w-16 h-16">
+<!-- Character Body -->
+<div class="absolute inset-0 bg-tertiary-container rounded-xl shadow-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-4xl text-on-tertiary-container">face</span>
+</div>
+<!-- Interaction Indicator -->
+<div class="absolute -top-12 left-1/2 -translate-x-1/2 bg-white px-3 py-1 rounded-full shadow-md text-xs font-bold text-primary animate-bounce">
+                                Active!
+                            </div>
+</div>
+</div>
+<!-- Floating Game Controls (Console UI) -->
+<div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-30">
+<div class="glass-panel p-4 px-8 rounded-full flex items-center gap-12 shadow-2xl">
+<!-- Movement Pad -->
+<div class="flex gap-4">
+<button class="w-12 h-12 flex items-center justify-center bg-surface-container-lowest rounded-full shadow-sm hover:scale-95 transition-transform active:bg-primary-container">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex flex-col gap-4 -mt-6">
+<button class="w-12 h-12 flex items-center justify-center bg-primary text-white rounded-full shadow-lg hover:scale-95 transition-transform active:bg-primary-dim">
+<span class="material-symbols-outlined">arrow_upward</span>
+</button>
+<button class="w-12 h-12 flex items-center justify-center bg-surface-container-lowest rounded-full shadow-sm hover:scale-95 transition-transform">
+<span class="material-symbols-outlined">arrow_downward</span>
+</button>
+</div>
+<button class="w-12 h-12 flex items-center justify-center bg-surface-container-lowest rounded-full shadow-sm hover:scale-95 transition-transform">
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+<div class="h-10 w-px bg-outline-variant/20"></div>
+<!-- Action Buttons -->
+<div class="flex gap-4">
+<button class="w-16 h-16 flex items-center justify-center bg-secondary text-white rounded-full shadow-xl hover:scale-95 transition-transform active:bg-secondary-dim">
+<span class="font-headline font-black text-xl">A</span>
+</button>
+<button class="w-16 h-16 flex items-center justify-center bg-tertiary text-white rounded-full shadow-xl hover:scale-95 transition-transform active:bg-tertiary-dim">
+<span class="font-headline font-black text-xl">B</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Stats/Metadata -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-b-4 border-primary">
+<h4 class="text-label-md font-bold text-outline-variant mb-2">SPRITE SCALE</h4>
+<div class="flex items-center justify-between">
+<span class="text-headline-sm font-black text-on-surface">1.2x</span>
+<span class="material-symbols-outlined text-primary">zoom_in</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-b-4 border-secondary">
+<h4 class="text-label-md font-bold text-outline-variant mb-2">GRAVITY FORCE</h4>
+<div class="flex items-center justify-between">
+<span class="text-headline-sm font-black text-on-surface">9.81 m/s²</span>
+<span class="material-symbols-outlined text-secondary">vertical_align_bottom</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-b-4 border-tertiary">
+<h4 class="text-label-md font-bold text-outline-variant mb-2">ACTIVE SCRIPT</h4>
+<div class="flex items-center justify-between">
+<span class="text-headline-sm font-black text-on-surface">platform_physics.js</span>
+<span class="material-symbols-outlined text-tertiary">code</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Contextual FAB (Hidden for focused task as per mandate, but included for structure reference) -->
+<!-- Suppressed on Details/Transactional/Focus screen -->
+</body></html>

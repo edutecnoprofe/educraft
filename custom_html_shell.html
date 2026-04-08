@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet"/>
+		<style>
+/* Reset */
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+
+/* Tactile Joy Background */
+body { 
+	background-color: #f5f6ff; 
+	overflow: hidden; 
+	touch-action: none; 
+}
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+/* Clean Loading Screen */
+#status {
+	position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+	background-color: #f5f6ff; 
+	display: flex; flex-direction: column;
+	justify-content: center; align-items: center; 
+	visibility: hidden;
+	z-index: 999;
+}
+#status-title {
+	font-family: 'Plus Jakarta Sans', sans-serif; 
+	font-weight: 800; font-size: 3.5rem;
+	color: #005da4; margin-bottom: 2rem; 
+	letter-spacing: -0.05em;
+}
+#status-progress { 
+	width: 50%; max-width: 400px; height: 16px; 
+	border-radius: 8px; overflow: hidden; appearance: none; 
+	box-shadow: 0 4px 12px rgba(28, 46, 81, 0.05); /* Ambient shadow */
+}
+#status-progress::-webkit-progress-bar { background-color: #d8e2ff; border-radius: 8px; }
+#status-progress::-webkit-progress-value { background-color: #005da4; border-radius: 8px; }
+#status-progress::-moz-progress-bar { background-color: #005da4; border-radius: 8px; }
+
+#status-notice {
+	display: none; background-color: #fb5151; 
+	border-radius: 1rem; color: #fff1d7;
+	font-family: 'Plus Jakarta Sans', sans-serif; 
+	padding: 1.5rem; margin-top: 2rem;
+	font-weight: 600;
+}
+		</style>
+$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+		<noscript>Your browser does not support JavaScript.</noscript>
+
+		<div id="status">
+			<div id="status-title">$GODOT_PROJECT_NAME</div>
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) return;
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) statusNotice.removeChild(statusNotice.lastChild);
+		text.split('\n').forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) setStatusNotice(err.message);
+		else if (typeof err === 'string') setStatusNotice(err);
+		else setStatusNotice('An unknown error occurred.');
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+		displayFailureNotice(missingMsg + missing.join('\n'));
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>

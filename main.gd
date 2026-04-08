@@ -14,7 +14,77 @@ var anims_data = {
 	"Crouch": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 }
 }
 
+func _apply_theme() -> void:
+	var theme = Theme.new()
+	var bg_color = Color("#f5f6ff")
+	var panel_color = Color("#edf0ff")
+	var card_color = Color("#ffffff")
+	var primary_color = Color("#005da4")
+	var on_primary = Color("#ffffff")
+	var text_color = Color("#1c2e51")
+	var outline_color = Color("#9badd7")
+	
+	# Background
+	var bg_style = StyleBoxFlat.new()
+	bg_style.bg_color = bg_color
+	theme.set_stylebox("panel", "Panel", bg_style)
+	self.theme = theme
+
+	# Tab Container
+	var tab_bg = StyleBoxFlat.new()
+	tab_bg.bg_color = panel_color
+	tab_bg.corner_radius_top_left = 32
+	tab_bg.corner_radius_top_right = 32
+	tab_bg.corner_detail = 16
+	theme.set_stylebox("panel", "TabContainer", tab_bg)
+
+	var tab_selected = StyleBoxFlat.new()
+	tab_selected.bg_color = card_color
+	tab_selected.corner_radius_top_left = 16
+	tab_selected.corner_radius_top_right = 16
+	tab_selected.content_margin_top = 16
+	tab_selected.content_margin_bottom = 12
+	tab_selected.content_margin_left = 24
+	tab_selected.content_margin_right = 24
+	theme.set_stylebox("tab_selected", "TabContainer", tab_selected)
+
+	var tab_unselected = StyleBoxFlat.new()
+	tab_unselected.bg_color = bg_color
+	tab_unselected.corner_radius_top_left = 16
+	tab_unselected.corner_radius_top_right = 16
+	tab_unselected.content_margin_top = 16
+	tab_unselected.content_margin_bottom = 12
+	tab_unselected.content_margin_left = 24
+	tab_unselected.content_margin_right = 24
+	theme.set_stylebox("tab_unselected", "TabContainer", tab_unselected)
+
+	# Buttons
+	var btn_normal = StyleBoxFlat.new()
+	btn_normal.bg_color = primary_color
+	btn_normal.corner_radius_top_left = 24
+	btn_normal.corner_radius_top_right = 24
+	btn_normal.corner_radius_bottom_left = 24
+	btn_normal.corner_radius_bottom_right = 24
+	btn_normal.content_margin_top = 12
+	btn_normal.content_margin_bottom = 12
+	theme.set_stylebox("normal", "Button", btn_normal)
+
+	var btn_hover = btn_normal.duplicate()
+	btn_hover.bg_color = primary_color.lightened(0.1)
+	theme.set_stylebox("hover", "Button", btn_hover)
+	
+	var btn_pressed = btn_normal.duplicate()
+	btn_pressed.bg_color = primary_color.darkened(0.1)
+	theme.set_stylebox("pressed", "Button", btn_pressed)
+
+	theme.set_color("font_color", "Button", on_primary)
+	theme.set_color("font_color", "Label", text_color)
+
+	# Setup background color
+	RenderingServer.set_default_clear_color(bg_color)
+
 func _ready() -> void:
+	_apply_theme()
 	for anim in anims_data.keys():
 		var path = "VBox/TabContainer/" + anim + "/"
 		anims_data[anim]["btn_upload"] = get_node(path + "TopBar" + anim + "/BtnUpload" + anim)
