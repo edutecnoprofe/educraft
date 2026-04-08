@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://cfa2e3jb1xjjy"]
+[gd_scene load_steps=2 format=3 uid="uid://cfa2e3jb1xjjy"]
 
 [ext_resource type="Script" uid="uid://dr4dmxqduh3p0" path="res://main.gd" id="1_main"]
 
-[node name="Main" type="Control" unique_id=1534797719]
+[node name="Main" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +11,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="VBox" type="VBoxContainer" parent="." unique_id=1153593642]
+[node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,122 +20,466 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 8
 
-[node name="TopBar" type="HBoxContainer" parent="VBox" unique_id=1279481823]
+[node name="TopBar" type="HBoxContainer" parent="VBox"]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LblTitle" type="Label" parent="VBox/TopBar" unique_id=1397733562]
+[node name="LblTitle" type="Label" parent="VBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 22
 text = "🎮 Spritesheet Viewer"
 
-[node name="BtnUpload" type="Button" parent="VBox/TopBar" unique_id=1769327145]
-custom_minimum_size = Vector2(200, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "📂 Cargar Spritesheet"
-
-[node name="BtnTest" type="Button" parent="VBox/TopBar" unique_id=1520945433]
+[node name="BtnTest" type="Button" parent="VBox/TopBar"]
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 disabled = true
 text = "🎮 Probar Nivel"
 
-[node name="Content" type="HBoxContainer" parent="VBox" unique_id=496206867]
+[node name="TabContainer" type="TabContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Idle" type="VBoxContainer" parent="VBox/TabContainer"]
+layout_mode = 2
+
+[node name="TopBarIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="BtnUploadIdle" type="Button" parent="VBox/TabContainer/Idle/TopBarIdle"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "📂 Cargar Spritesheet (Reposo)"
+
+[node name="ContentIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 12
 
-[node name="PanelSprite" type="Panel" parent="VBox/Content" unique_id=366138353]
+[node name="PanelSpriteIdle" type="Panel" parent="VBox/TabContainer/Idle/ContentIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 clip_contents = true
 
-[node name="TextureSheet" type="TextureRect" parent="VBox/Content/PanelSprite" unique_id=1295463195]
+[node name="TextureSheetIdle" type="TextureRect" parent="VBox/TabContainer/Idle/ContentIdle/PanelSpriteIdle"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-expand_mode = 3
+expand_mode = 1
 stretch_mode = 5
 
-[node name="HighlightRect" type="ColorRect" parent="VBox/Content/PanelSprite/TextureSheet" unique_id=1046410194]
+[node name="HighlightRectIdle" type="ColorRect" parent="VBox/TabContainer/Idle/ContentIdle/PanelSpriteIdle/TextureSheetIdle"]
 visible = false
 layout_mode = 1
 color = Color(0.42, 0.39, 1, 0.35)
 
-[node name="PanelAnim" type="Panel" parent="VBox/Content" unique_id=206531326]
+[node name="PanelAnimIdle" type="Panel" parent="VBox/TabContainer/Idle/ContentIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 clip_contents = true
 
-[node name="AnimFrame" type="TextureRect" parent="VBox/Content/PanelAnim" unique_id=932947150]
+[node name="AnimFrameIdle" type="TextureRect" parent="VBox/TabContainer/Idle/ContentIdle/PanelAnimIdle"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-expand_mode = 3
+expand_mode = 1
 stretch_mode = 5
 
-[node name="Controls" type="HBoxContainer" parent="VBox" unique_id=684467584]
+[node name="ControlsIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="LblFPS" type="Label" parent="VBox/Controls" unique_id=512694529]
+[node name="LblFPSIdle" type="Label" parent="VBox/TabContainer/Idle/ControlsIdle"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "FPS: 8"
 vertical_alignment = 1
 
-[node name="SliderFPS" type="HSlider" parent="VBox/Controls" unique_id=374124535]
+[node name="SliderFPSIdle" type="HSlider" parent="VBox/TabContainer/Idle/ControlsIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 1.0
 max_value = 30.0
 value = 8.0
 
-[node name="InfoBar" type="HBoxContainer" parent="VBox" unique_id=1378557482]
+[node name="InfoBarIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="LblDims" type="Label" parent="VBox/InfoBar" unique_id=917757657]
+[node name="LblDimsIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Imagen: —"
 horizontal_alignment = 1
 
-[node name="LblFrame" type="Label" parent="VBox/InfoBar" unique_id=1337438044]
+[node name="LblFrameIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Frame: —"
 horizontal_alignment = 1
 
-[node name="LblCount" type="Label" parent="VBox/InfoBar" unique_id=1476375060]
+[node name="LblCountIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Nº Frames: —"
 horizontal_alignment = 1
 
-[node name="LblCurrent" type="Label" parent="VBox/InfoBar" unique_id=650906204]
+[node name="LblCurrentIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Actual: —"
 horizontal_alignment = 1
 
-[node name="LblAdvice" type="Label" parent="VBox" unique_id=1537301506]
+[node name="LblAdviceIdle" type="Label" parent="VBox/TabContainer/Idle"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="Walk" type="VBoxContainer" parent="VBox/TabContainer"]
+layout_mode = 2
+visible = false
+
+[node name="TopBarWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="BtnUploadWalk" type="Button" parent="VBox/TabContainer/Walk/TopBarWalk"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "📂 Cargar Spritesheet (Andar)"
+
+[node name="ContentWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="PanelSpriteWalk" type="Panel" parent="VBox/TabContainer/Walk/ContentWalk"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_contents = true
+
+[node name="TextureSheetWalk" type="TextureRect" parent="VBox/TabContainer/Walk/ContentWalk/PanelSpriteWalk"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HighlightRectWalk" type="ColorRect" parent="VBox/TabContainer/Walk/ContentWalk/PanelSpriteWalk/TextureSheetWalk"]
+visible = false
+layout_mode = 1
+color = Color(0.42, 0.39, 1, 0.35)
+
+[node name="PanelAnimWalk" type="Panel" parent="VBox/TabContainer/Walk/ContentWalk"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_contents = true
+
+[node name="AnimFrameWalk" type="TextureRect" parent="VBox/TabContainer/Walk/ContentWalk/PanelAnimWalk"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ControlsWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LblFPSWalk" type="Label" parent="VBox/TabContainer/Walk/ControlsWalk"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "FPS: 8"
+vertical_alignment = 1
+
+[node name="SliderFPSWalk" type="HSlider" parent="VBox/TabContainer/Walk/ControlsWalk"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 30.0
+value = 8.0
+
+[node name="InfoBarWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LblDimsWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Imagen: —"
+horizontal_alignment = 1
+
+[node name="LblFrameWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Frame: —"
+horizontal_alignment = 1
+
+[node name="LblCountWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Nº Frames: —"
+horizontal_alignment = 1
+
+[node name="LblCurrentWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Actual: —"
+horizontal_alignment = 1
+
+[node name="LblAdviceWalk" type="Label" parent="VBox/TabContainer/Walk"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="Jump" type="VBoxContainer" parent="VBox/TabContainer"]
+layout_mode = 2
+visible = false
+
+[node name="TopBarJump" type="HBoxContainer" parent="VBox/TabContainer/Jump"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="BtnUploadJump" type="Button" parent="VBox/TabContainer/Jump/TopBarJump"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "📂 Cargar Spritesheet (Saltar)"
+
+[node name="ContentJump" type="HBoxContainer" parent="VBox/TabContainer/Jump"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="PanelSpriteJump" type="Panel" parent="VBox/TabContainer/Jump/ContentJump"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_contents = true
+
+[node name="TextureSheetJump" type="TextureRect" parent="VBox/TabContainer/Jump/ContentJump/PanelSpriteJump"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HighlightRectJump" type="ColorRect" parent="VBox/TabContainer/Jump/ContentJump/PanelSpriteJump/TextureSheetJump"]
+visible = false
+layout_mode = 1
+color = Color(0.42, 0.39, 1, 0.35)
+
+[node name="PanelAnimJump" type="Panel" parent="VBox/TabContainer/Jump/ContentJump"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_contents = true
+
+[node name="AnimFrameJump" type="TextureRect" parent="VBox/TabContainer/Jump/ContentJump/PanelAnimJump"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ControlsJump" type="HBoxContainer" parent="VBox/TabContainer/Jump"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LblFPSJump" type="Label" parent="VBox/TabContainer/Jump/ControlsJump"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "FPS: 8"
+vertical_alignment = 1
+
+[node name="SliderFPSJump" type="HSlider" parent="VBox/TabContainer/Jump/ControlsJump"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 30.0
+value = 8.0
+
+[node name="InfoBarJump" type="HBoxContainer" parent="VBox/TabContainer/Jump"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LblDimsJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Imagen: —"
+horizontal_alignment = 1
+
+[node name="LblFrameJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Frame: —"
+horizontal_alignment = 1
+
+[node name="LblCountJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Nº Frames: —"
+horizontal_alignment = 1
+
+[node name="LblCurrentJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Actual: —"
+horizontal_alignment = 1
+
+[node name="LblAdviceJump" type="Label" parent="VBox/TabContainer/Jump"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="Crouch" type="VBoxContainer" parent="VBox/TabContainer"]
+layout_mode = 2
+visible = false
+
+[node name="TopBarCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="BtnUploadCrouch" type="Button" parent="VBox/TabContainer/Crouch/TopBarCrouch"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "📂 Cargar Spritesheet (Agacharse)"
+
+[node name="ContentCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="PanelSpriteCrouch" type="Panel" parent="VBox/TabContainer/Crouch/ContentCrouch"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_contents = true
+
+[node name="TextureSheetCrouch" type="TextureRect" parent="VBox/TabContainer/Crouch/ContentCrouch/PanelSpriteCrouch"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HighlightRectCrouch" type="ColorRect" parent="VBox/TabContainer/Crouch/ContentCrouch/PanelSpriteCrouch/TextureSheetCrouch"]
+visible = false
+layout_mode = 1
+color = Color(0.42, 0.39, 1, 0.35)
+
+[node name="PanelAnimCrouch" type="Panel" parent="VBox/TabContainer/Crouch/ContentCrouch"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_contents = true
+
+[node name="AnimFrameCrouch" type="TextureRect" parent="VBox/TabContainer/Crouch/ContentCrouch/PanelAnimCrouch"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ControlsCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LblFPSCrouch" type="Label" parent="VBox/TabContainer/Crouch/ControlsCrouch"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "FPS: 8"
+vertical_alignment = 1
+
+[node name="SliderFPSCrouch" type="HSlider" parent="VBox/TabContainer/Crouch/ControlsCrouch"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 30.0
+value = 8.0
+
+[node name="InfoBarCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LblDimsCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Imagen: —"
+horizontal_alignment = 1
+
+[node name="LblFrameCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Frame: —"
+horizontal_alignment = 1
+
+[node name="LblCountCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Nº Frames: —"
+horizontal_alignment = 1
+
+[node name="LblCurrentCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Actual: —"
+horizontal_alignment = 1
+
+[node name="LblAdviceCrouch" type="Label" parent="VBox/TabContainer/Crouch"]
 visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 13

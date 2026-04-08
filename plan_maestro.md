@@ -53,10 +53,10 @@ Crear un entorno de juego web donde los alumnos actúan como **"proveedores de a
 
 ```mermaid
 flowchart TD
-	A[🏠 Inicio: Entra a la web] --> B[Ve dos espacios vacíos\nPersonaje 1 y Personaje 2]
-	B --> C[📂 Carga: Hace clic y sube su .png]
+	A[🏠 Inicio: Entra a la web] --> B[Aparece el menú de carga con pestañas\npara cada animación: Reposo, Andar, Saltar, Agacharse]
+	B --> C[📂 Carga: Selecciona la pestaña y sube su .png]
 	C --> D{✅ Validación}
-	D -->|Proporcional| E[Previsualización correcta]
+	D -->|Proporcional| E[Previsualización sin zoom de cada sprite]
 	D -->|No proporcional| F[💡 Consejo: Tu imagen debe\nser más ancha que alta]
 	F --> C
 	E --> G[🎮 Acción: Se inicia el nivel]
@@ -66,8 +66,8 @@ flowchart TD
 	J --> C
 ```
 
-1. **Inicio:** El alumno entra a la web y ve dos espacios vacíos (Personaje 1 y Personaje 2).
-2. **Carga:** Al hacer clic, sube su `.png`.
+1. **Inicio:** El alumno entra al juego web y ve las distintas pestañas correspondientes a las acciones del Personaje (Reposo, Andar, Saltar, Agacharse).
+2. **Carga:** Navegando por cada pestaña, sube su archivo `.png` en formato spritesheet.
 3. **Validación:** El juego muestra una previsualización. Si el archivo no es proporcional, el juego da un consejo (ej: *"Tu imagen debe ser más ancha que alta"*).
 4. **Acción:** Se inicia el nivel. Si el alumno no dibujó frames de salto, verá que su personaje no puede saltar obstáculos altos, motivándolo a volver al dibujo para "mejorar" su asset.
 

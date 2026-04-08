@@ -1,80 +1,81 @@
 extends Control
 
-# ── Nodos UI (paths deben coincidir con main.tscn) ────────────────────────────
-@onready var btn_upload: Button = $VBox/TopBar/BtnUpload
 @onready var btn_test: Button = $VBox/TopBar/BtnTest
 @onready var vbox_main: VBoxContainer = $VBox
 @onready var lbl_title: Label = $VBox/TopBar/LblTitle
-@onready var texture_sheet: TextureRect = $VBox/Content/PanelSprite/TextureSheet
-@onready var highlight_rect: ColorRect = $VBox/Content/PanelSprite/TextureSheet/HighlightRect
-@onready var anim_frame: TextureRect = $VBox/Content/PanelAnim/AnimFrame
-@onready var slider_fps: HSlider = $VBox/Controls/SliderFPS
-@onready var lbl_fps: Label = $VBox/Controls/LblFPS
-@onready var lbl_dims: Label = $VBox/InfoBar/LblDims
-@onready var lbl_frame_size: Label = $VBox/InfoBar/LblFrame
-@onready var lbl_num_frames: Label = $VBox/InfoBar/LblCount
-@onready var lbl_current: Label = $VBox/InfoBar/LblCurrent
-@onready var lbl_advice: Label = $VBox/LblAdvice
 
-# ── Estado ────────────────────────────────────────────────────────────────────
-var _loaded_image: Image = null
-var _frame_size: int = 0
-var _num_frames: int = 0
-var _current_frame: int = 0
-var _fps: float = 8.0
-var _time_accum: float = 0.0
-var _animating: bool = false
-var _frame_textures: Array[ImageTexture] = []
-
-# JavaScriptBridge callback (solo web exportado)
 var _js_callback = null
+var _current_upload_anim = "Idle"
 
-# ── _ready ────────────────────────────────────────────────────────────────────
+var anims_data = {
+	"Idle": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
+	"Walk": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
+	"Jump": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
+	"Crouch": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 }
+}
+
 func _ready() -> void:
-	btn_upload.pressed.connect(_on_btn_upload_pressed)
+	for anim in anims_data.keys():
+		var path = "VBox/TabContainer/" + anim + "/"
+		anims_data[anim]["btn_upload"] = get_node(path + "TopBar" + anim + "/BtnUpload" + anim)
+		anims_data[anim]["texture_sheet"] = get_node(path + "Content" + anim + "/PanelSprite" + anim + "/TextureSheet" + anim)
+		anims_data[anim]["highlight"] = get_node(path + "Content" + anim + "/PanelSprite" + anim + "/TextureSheet" + anim + "/HighlightRect" + anim)
+		anims_data[anim]["anim_frame"] = get_node(path + "Content" + anim + "/PanelAnim" + anim + "/AnimFrame" + anim)
+		anims_data[anim]["slider_fps"] = get_node(path + "Controls" + anim + "/SliderFPS" + anim)
+		anims_data[anim]["lbl_fps"] = get_node(path + "Controls" + anim + "/LblFPS" + anim)
+		anims_data[anim]["lbl_dims"] = get_node(path + "InfoBar" + anim + "/LblDims" + anim)
+		anims_data[anim]["lbl_frame"] = get_node(path + "InfoBar" + anim + "/LblFrame" + anim)
+		anims_data[anim]["lbl_count"] = get_node(path + "InfoBar" + anim + "/LblCount" + anim)
+		anims_data[anim]["lbl_current"] = get_node(path + "InfoBar" + anim + "/LblCurrent" + anim)
+		anims_data[anim]["lbl_advice"] = get_node(path + "LblAdvice" + anim)
+		
+		anims_data[anim]["btn_upload"].pressed.connect(_on_btn_upload_pressed.bind(anim))
+		anims_data[anim]["slider_fps"].value_changed.connect(_on_fps_changed.bind(anim))
+		
+		anims_data[anim]["highlight"].visible = false
+		anims_data[anim]["lbl_advice"].visible = false
+
 	btn_test.pressed.connect(_on_btn_test_pressed)
-	slider_fps.value_changed.connect(_on_fps_changed)
 
-	highlight_rect.visible = false
-	lbl_advice.visible = false
-
-	# Crear callback JS solo en entorno web
 	if OS.has_feature("web"):
 		_js_callback = JavaScriptBridge.create_callback(_on_file_received)
 	else:
-		# En el editor: carga automática del spritesheet de prueba si existe
-		_load_editor_test()
+		_load_editor_test("Idle")
 
-# ── Test en editor ────────────────────────────────────────────────────────────
-func _load_editor_test() -> void:
+func _load_editor_test(anim: String) -> void:
 	var test_path := "res://spritesheet1.png"
 	if ResourceLoader.exists(test_path):
 		var img := Image.load_from_file(test_path)
 		if img:
-			_process_image(img)
+			_process_image(img, anim)
 			return
-	lbl_advice.text = (
-		"[Editor] Pulsa '📂 Cargar Spritesheet' para cargar.\n" +
-		"La carga de archivos del usuario solo funciona en HTML5 exportado.\n" +
-		"Pon un spritesheet en res://spritesheet1.png para previsualizarlo aquí."
-	)
-	lbl_advice.visible = true
+	_show_advice(anim, "[Editor] Pulsa 'Cargar' para cargar.
+Pon un spritesheet en res://spritesheet1.png")
 
-# ── Botón subida ──────────────────────────────────────────────────────────────
-func _on_btn_upload_pressed() -> void:
+func _on_btn_upload_pressed(anim: String) -> void:
+	_current_upload_anim = anim
 	if OS.has_feature("web"):
 		_open_web_file_picker()
 	else:
-		_load_editor_test()
+		_load_editor_test(anim)
 
-# ── Web: selector de archivo ──────────────────────────────────────────────────
 func _on_btn_test_pressed() -> void:
 	vbox_main.visible = false
 	var level_scene = preload("res://level_1.tscn")
 	var level = level_scene.instantiate()
-	# setup() debe llamarse ANTES de add_child() para que _ready() de level_1
-	# ya tenga los datos en caché cuando se ejecute y pueda aplicar el spritesheet
-	level.setup(_frame_textures, _fps, _num_frames)
+	
+	# Extract pure structured data for level setup (Godot Arrays, etc)
+	var anim_pack = {}
+	for anim in anims_data.keys():
+		if anims_data[anim]["frames"] > 0:
+			anim_pack[anim] = {
+				"textures": anims_data[anim]["textures"],
+				"fps": anims_data[anim]["fps"],
+				"frames": anims_data[anim]["frames"]
+			}
+			
+	# If nothing loaded, level handles it or uses defaults
+	level.setup(anim_pack)
 	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
@@ -101,109 +102,100 @@ func _open_web_file_picker() -> void:
 	JavaScriptBridge.get_interface("window")["_godot_file_cb"] = _js_callback
 	JavaScriptBridge.eval(js)
 
-# ── Web: recibe datos del archivo ─────────────────────────────────────────────
 func _on_file_received(args: Array) -> void:
 	var buffer := JavaScriptBridge.js_buffer_to_packed_byte_array(args[0])
-
 	var img := Image.new()
 	var err := img.load_png_from_buffer(buffer)
 	if err != OK:
 		err = img.load_jpg_from_buffer(buffer)
 
 	if err == OK:
-		_process_image(img)
+		_process_image(img, _current_upload_anim)
 	else:
-		_show_advice("❌ No se pudo cargar la imagen. Asegúrate de que es un PNG o JPG válido.")
+		_show_advice(_current_upload_anim, "❌ No se pudo cargar la imagen. Asegúrate de que es un PNG o JPG válido.")
 
-# ── Procesar imagen cargada ───────────────────────────────────────────────────
-func _process_image(img: Image) -> void:
-	_loaded_image = img
-	_animating = false
-	_frame_textures = []
+func _process_image(img: Image, anim: String) -> void:
+	var data = anims_data[anim]
+	data["img"] = img
+	data["animating"] = false
+	data["textures"] = []
 	btn_test.disabled = false
 
 	var w := img.get_width()
 	var h := img.get_height()
 
-	# Frames cuadrados: tamaño = altura; número = ancho / altura
-	_frame_size = h
-	_num_frames = int(w / _frame_size) if _frame_size > 0 else 1
-	if _num_frames == 0:
-		_frame_size = w
-		_num_frames = 1
-	_current_frame = 0
+	var f_size = h
+	var num_f = int(w / f_size) if f_size > 0 else 1
+	if num_f == 0:
+		f_size = w
+		num_f = 1
+	
+	data["size"] = f_size
+	data["frames"] = num_f
+	data["current"] = 0
 
-	# ── Feedback pedagógico ──
-	lbl_advice.visible = false
+	data["lbl_advice"].visible = false
 	if h > w:
-		_show_advice("💡 Tu imagen es más alta que ancha. Los spritesheets van en horizontal: dibuja los frames de izquierda a derecha.")
-	elif _num_frames == 1:
-		_show_advice("💡 Solo 1 frame detectado. Para animar, dibuja varios frames en horizontal (ej: 4 × 64px → imagen 256×64).")
+		_show_advice(anim, "💡 Tu imagen es más alta que ancha. Los spritesheets van en horizontal.")
+	elif num_f == 1:
+		_show_advice(anim, "💡 Solo 1 frame detectado. Para animar, dibuja varios frames en horizontal.")
 	elif w % h != 0:
-		_show_advice("⚠ El ancho (%d px) no es múltiplo exacto de la altura (%d px). Se usarán %d frames y se ignorarán los píxeles sobrantes." % [w, h, _num_frames])
+		_show_advice(anim, "⚠ El ancho (%d px) no es múltiplo exacto de la altura (%d px)." % [w, h])
 
-	# ── Info bar ──
-	lbl_dims.text = "Imagen: %d×%d px" % [w, h]
-	lbl_frame_size.text = "Frame: %d×%d px" % [_frame_size, _frame_size]
-	lbl_num_frames.text = "Nº Frames: %d" % _num_frames
-	lbl_current.text = "Actual: 1/%d" % _num_frames
+	data["lbl_dims"].text = "Imagen: %d×%d px" % [w, h]
+	data["lbl_frame"].text = "Frame: %d×%d px" % [f_size, f_size]
+	data["lbl_count"].text = "Nº Frames: %d" % num_f
+	data["lbl_current"].text = "Actual: 1/%d" % num_f
 
-	# ── Spritesheet completo en panel izquierdo ──
-	texture_sheet.texture = ImageTexture.create_from_image(img)
+	var sheet_tex = ImageTexture.create_from_image(img)
+	data["texture_sheet"].texture = sheet_tex
 
-	# ── Pre-extraer frames ──
-	for i in range(_num_frames):
-		var region := Rect2(i * _frame_size, 0, _frame_size, _frame_size)
+	var arr: Array[ImageTexture] = []
+	for i in range(num_f):
+		var region := Rect2(i * f_size, 0, f_size, f_size)
 		var frame_img := img.get_region(region)
-		_frame_textures.append(ImageTexture.create_from_image(frame_img))
+		arr.append(ImageTexture.create_from_image(frame_img))
+	
+	data["textures"] = arr
+	data["anim_frame"].texture = arr[0]
 
-	# Mostrar primer frame
-	anim_frame.texture = _frame_textures[0]
+	data["highlight"].visible = true
+	_update_highlight(anim)
 
-	# Activar highlight
-	highlight_rect.visible = true
-	_update_highlight()
+	data["time_accum"] = 0.0
+	data["animating"] = true
 
-	_time_accum = 0.0
-	_animating = true
-
-# ── Loop de animación ─────────────────────────────────────────────────────────
 func _process(delta: float) -> void:
-	if not _animating or _num_frames == 0:
+	for anim in anims_data.keys():
+		var data = anims_data[anim]
+		if not data["animating"] or data["frames"] == 0:
+			continue
+
+		data["time_accum"] += delta
+		if data["time_accum"] >= 1.0 / data["fps"]:
+			data["time_accum"] = 0.0
+			data["current"] = (data["current"] + 1) % data["frames"]
+
+			data["anim_frame"].texture = data["textures"][data["current"]]
+			data["lbl_current"].text = "Actual: %d/%d" % [data["current"] + 1, data["frames"]]
+			_update_highlight(anim)
+
+func _update_highlight(anim: String) -> void:
+	var data = anims_data[anim]
+	if data["texture_sheet"].texture == null or data["size"] == 0:
 		return
-
-	_time_accum += delta
-	if _time_accum >= 1.0 / _fps:
-		_time_accum = 0.0
-		_current_frame = (_current_frame + 1) % _num_frames
-
-		# Actualizar frame en panel derecho
-		anim_frame.texture = _frame_textures[_current_frame]
-
-		# Actualizar info
-		lbl_current.text = "Actual: %d/%d" % [_current_frame + 1, _num_frames]
-
-		# Mover highlight
-		_update_highlight()
-
-# ── Highlight sobre el frame activo en el spritesheet ────────────────────────
-func _update_highlight() -> void:
-	if texture_sheet.texture == null or _frame_size == 0:
-		return
-	var tex_w: float = float(texture_sheet.texture.get_width())
-	var rect_w: float = texture_sheet.size.x
+	var tex_w: float = float(data["texture_sheet"].texture.get_width())
+	var rect_w: float = data["texture_sheet"].size.x
 	var scale_x: float = rect_w / tex_w if tex_w > 0 else 1.0
-	var fw_scaled: float = _frame_size * scale_x
+	var fw_scaled: float = data["size"] * scale_x
 
-	highlight_rect.position = Vector2(_current_frame * fw_scaled, 0.0)
-	highlight_rect.size = Vector2(fw_scaled, texture_sheet.size.y)
+	data["highlight"].position = Vector2(data["current"] * fw_scaled, 0.0)
+	data["highlight"].size = Vector2(fw_scaled, data["texture_sheet"].size.y)
 
-# ── Control FPS ──────────────────────────────────────────────────────────────
-func _on_fps_changed(value: float) -> void:
-	_fps = value
-	lbl_fps.text = "FPS: %d" % int(_fps)
+func _on_fps_changed(value: float, anim: String) -> void:
+	anims_data[anim]["fps"] = value
+	anims_data[anim]["lbl_fps"].text = "FPS: %d" % int(value)
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
-func _show_advice(msg: String) -> void:
-	lbl_advice.text = msg
-	lbl_advice.visible = true
+func _show_advice(anim: String, msg: String) -> void:
+	anims_data[anim]["lbl_advice"].text = msg
+	anims_data[anim]["lbl_advice"].visible = true

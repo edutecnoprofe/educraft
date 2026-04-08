@@ -4,9 +4,7 @@ extends Node2D
 @onready var btn_back = $CanvasLayer/BtnBack
 @onready var tilemap = $TileMapLayer
 
-var _cached_textures: Array[ImageTexture] = []
-var _cached_fps: float = 8.0
-var _cached_frames: int = 0
+var _anim_pack = {}
 
 # ── Atlas coords for terrain type 1 (stone + grass) ──────────────────────────
 const TL = Vector2i(1, 0) # top-left corner
@@ -24,13 +22,11 @@ func _ready():
 	btn_back.pressed.connect(_on_btn_back_pressed)
 	_build_tileset()
 	_build_level()
-	if _cached_frames > 0:
-		player.set_frames(_cached_frames, _cached_textures, _cached_fps)
+	if not _anim_pack.is_empty():
+		player.setup_animations(_anim_pack)
 
-func setup(textures: Array[ImageTexture], fps: float, num_frames: int):
-	_cached_textures = textures
-	_cached_fps = fps
-	_cached_frames = num_frames
+func setup(anim_pack: Dictionary):
+	_anim_pack = anim_pack
 
 # ── TileSet creation ─────────────────────────────────────────────────────────
 func _build_tileset():
