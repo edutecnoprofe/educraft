@@ -87,3 +87,10 @@ flowchart TD
 
 - [ ] Configurar el manifiesto de exportación para permitir el modo pantalla completa.
 - [ ] Asegurar que el botón de **"Full Screen"** sea visible y accesible para evitar distracciones con la interfaz del navegador.
+
+---
+
+## 7. TODO Pendiente
+
+- [ ] **Estética del mapa** — Mejorar el aspecto visual del nivel de pruebas (tileset, fondos, iluminación, decoraciones).
+- [ ] **Estética de la carga de spritesheet** — Mejorar la interfaz de carga (UI del menú de pestañas, previsualización, animaciones de transición).

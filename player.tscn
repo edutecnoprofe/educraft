@@ -1,18 +1,27 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://dqbjjwgwt1frf"]
 
-[ext_resource type="Script" path="res://player.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bt6tqg3dc22ar" path="res://player.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4flbx"]
+size = Vector2(35, 25)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_base"]
-size = Vector2(32, 32)
+size = Vector2(32, 44)
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" unique_id=265212951]
 script = ExtResource("1_script")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=333316612]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShapeCrouch" type="CollisionShape2D" parent="." unique_id=1490494263]
+position = Vector2(0, -15)
+shape = SubResource("RectangleShape2D_4flbx")
+
+[node name="CollisionShapeNormal" type="CollisionShape2D" parent="." unique_id=1209147124]
+position = Vector2(0, -23)
 shape = SubResource("RectangleShape2D_base")
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=339754619]
+position = Vector2(0, 2)
 zoom = Vector2(1.5, 1.5)
 position_smoothing_enabled = true
