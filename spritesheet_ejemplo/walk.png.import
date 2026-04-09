@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnaroo4r86f2x"
-path="res://.godot/imported/index.png-b259ab16718bc210c505332965363aff.ctex"
+uid="uid://bxwxo8u677l7r"
+path="res://.godot/imported/walk.png-4ff585d02defa4159a02a3df249c4ced.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://exports/index.png"
-dest_files=["res://.godot/imported/index.png-b259ab16718bc210c505332965363aff.ctex"]
+source_file="res://spritesheet_ejemplo/walk.png"
+dest_files=["res://.godot/imported/walk.png-4ff585d02defa4159a02a3df249c4ced.ctex"]
 
 [params]
 

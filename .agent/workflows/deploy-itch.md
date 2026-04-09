@@ -8,15 +8,23 @@ description: Export Godot project to HTML5, zip it, and deploy to itch.io automa
 Before using this workflow, ensure the following are configured:
 
 ### 1. Godot executable path
-Ruta del ejecutable de Godot 4.6:
+**Option A (Desktop/Office):**
 ```
 D:\Godot\GODOT\Godot_v4.6-stable_win64.exe
 ```
+**Option B (Laptop/Home):**
+```
+C:\Users\eduna\Videos\Godot_v4.6.2-stable_win64.exe
+```
 
 ### 2. Butler
-Butler ya está instalado en:
+**Option A (Desktop/Office):**
 ```
 D:\Godot\GODOT\butler-windows-amd64\butler.exe
+```
+**Option B (Laptop/Home):**
+```
+C:\Users\eduna\Videos\butler-windows-amd64\butler.exe
 ```
 
 ### 3. Butler login (run once)
@@ -39,12 +47,20 @@ Before running, confirm these variables are correct for this project:
 
 ```powershell
 # ---- CONFIGURATION ----
-$PROJECT_DIR   = "c:\Users\eduna\Documents\spritesheet checker"
-$GODOT_EXE     = "D:\Godot\GODOT\Godot_v4.6-stable_win64.exe"
+$PROJECT_DIR   = "c:\Users\eduna\Documents\plataformas-html-5"
+
+# Uncomment the appropriate paths for your current machine:
+# --- OPTION A: Desktop ---
+# $GODOT_EXE     = "D:\Godot\GODOT\Godot_v4.6-stable_win64.exe"
+# $BUTLER_EXE    = "D:\Godot\GODOT\butler-windows-amd64\butler.exe"
+
+# --- OPTION B: Laptop ---
+$GODOT_EXE     = "C:\Users\eduna\Videos\Godot_v4.6.2-stable_win64.exe"
+$BUTLER_EXE    = "C:\Users\eduna\Videos\butler-windows-amd64\butler.exe"
+
 $EXPORT_PRESET = "Web"
 $EXPORT_DIR    = "$PROJECT_DIR\exports"
 $ZIP_PATH      = "$PROJECT_DIR\exports\html5_build.zip"
-$BUTLER_EXE    = "D:\Godot\GODOT\butler-windows-amd64\butler.exe"
 $ITCH_TARGET   = "edutecnoprofe/spritesheet-checker:html5"
 # -----------------------
 ```

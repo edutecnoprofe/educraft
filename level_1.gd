@@ -5,6 +5,14 @@ extends Node2D
 @onready var tilemap = $TileMapLayer
 
 var _anim_pack = {}
+var FruitClass = preload("res://fruit.gd")
+var SpikeClass = preload("res://spike.gd")
+
+var lbl_points: Label
+var fade_rect: ColorRect
+var _score: int = 0
+var _is_dying: bool = false
+var _player_start_pos: Vector2
 
 # ── Atlas coords for terrain type 1 (stone + grass) ──────────────────────────
 const TL = Vector2i(1, 0) # top-left corner
@@ -21,9 +29,115 @@ const SRC = 0
 func _ready():
 	btn_back.pressed.connect(_on_btn_back_pressed)
 	_build_tileset()
+	_create_ui()
 	_build_level()
 	if not _anim_pack.is_empty():
 		player.setup_animations(_anim_pack)
+	
+	_player_start_pos = player.global_position
+	_replace_placeholders()
+
+func _create_ui():
+	var canvas = $CanvasLayer
+	lbl_points = Label.new()
+	lbl_points.text = "Puntos: 0"
+	var settings = LabelSettings.new()
+	settings.font_size = 24
+	settings.outline_size = 4
+	settings.outline_color = Color.BLACK
+	lbl_points.label_settings = settings
+	lbl_points.position = Vector2(20, 70)
+	canvas.add_child(lbl_points)
+
+	fade_rect = ColorRect.new()
+	fade_rect.color = Color(0, 0, 0, 0)
+	fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(fade_rect)
+
+func _replace_placeholders():
+	for child in get_children():
+		if child is Sprite2D:
+			var tex = child.texture
+			if tex == null: continue
+			var path = tex.resource_path
+			
+			if child.name.begins_with("Spikes"):
+				var s = SpikeClass.new()
+				s.texture = tex
+				s.position = child.position
+				add_child(s)
+				child.queue_free()
+			elif path.find("Fruits") != -1:
+				var f = FruitClass.new()
+				f.texture = tex
+				f.position = child.position
+				f.points = 100
+				add_child(f)
+				child.queue_free()
+	
+	# Add a Pineapple in the new tunnel (forces crouch)
+	var tunnel_fruit = FruitClass.new()
+	var pine_tex = load("res://Assets/Items/Fruits/Pineapple.png")
+	if pine_tex:
+		tunnel_fruit.texture = pine_tex
+		tunnel_fruit.position = Vector2(-2 * 16, 5 * 16 - 8) # y=5 is inside the tunnel gap
+		tunnel_fruit.points = 200
+		add_child(tunnel_fruit)
+
+func add_points(p: int):
+	_score += p
+	lbl_points.text = "Puntos: %d" % _score
+
+func kill_player():
+	if _is_dying: return
+	_is_dying = true
+	player.set_physics_process(false)
+	
+	var tw = create_tween()
+	tw.tween_property(fade_rect, "color:a", 1.0, 0.5)
+	tw.tween_callback(_restart_level)
+
+func _restart_level():
+	player.global_position = _player_start_pos
+	player.velocity = Vector2.ZERO
+	player.set_physics_process(true)
+	_is_dying = false
+	_score = 0
+	lbl_points.text = "Puntos: %d" % _score
+	
+	for child in get_children():
+		if child.has_method("_setup_animation") and not child.visible: # es una fruta recogida
+			child.show()
+			child.set_deferred("monitoring", true)
+			if "collected" in child:
+				child.collected = false
+	
+	var tw = create_tween()
+	tw.tween_property(fade_rect, "color:a", 0.0, 0.5)
+
+func get_random_fruit_spawn(player_world_pos: Vector2) -> Vector2:
+	var zones = [
+		Vector2(-15 * 16, 2 * 16 - 16),
+		Vector2(13 * 16, 0 * 16 - 16),
+		Vector2(-5 * 16, -4 * 16 - 16),
+		Vector2(5 * 16, -4 * 16 - 16),
+		Vector2(-11 * 16, -8 * 16 - 16),
+		Vector2(15 * 16, -8 * 16 - 16),
+		Vector2(0, -12 * 16 - 16),
+		Vector2(-2 * 16, 0 * 16 - 16)
+	]
+	var best = zones[0]
+	var best_dist = INF
+	
+	# "sobre alguna plataforma pero justo donde esté el personaje"
+	# Spawns on the platform with the closest X coordinate to the player.
+	for z in zones:
+		var d = abs(z.x - player_world_pos.x)
+		if d < best_dist:
+			best_dist = d
+			best = z
+	return best
 
 func setup(anim_pack: Dictionary):
 	_anim_pack = anim_pack
@@ -74,6 +188,12 @@ func _build_level():
 	_fill_rect(-14, -8, -9, -7) # high-left
 	_fill_rect(12, -8, 18, -7) # high-right
 	_fill_rect(-3, -12, 3, -11) # top-center
+
+	# Tunnel (forces crouching)
+	# Starts at y=2, bottom at y=3. Ground is y=6.
+	# Gap is between bottom of y=3 (which is 64px) and top of y=6 (which is 96px). Gap = 32px.
+	# Player crouch height = ~25px. Forces crouch perfectly!
+	_fill_rect(-5, 0, 1, 3)
 
 	# Small stepping stones
 	_fill_rect(20, 3, 22, 3) # step right

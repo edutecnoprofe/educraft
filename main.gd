@@ -1,8 +1,8 @@
 extends Control
 
-@onready var btn_test: Button = $VBox/TopBar/BtnTest
-@onready var vbox_main: VBoxContainer = $VBox
-@onready var lbl_title: Label = $VBox/TopBar/LblTitle
+@onready var btn_test: Button = $MarginContainer/VBox/TopBar/BtnTest
+@onready var margin_main: MarginContainer = $MarginContainer
+@onready var lbl_title: Label = $MarginContainer/VBox/TopBar/LblTitle
 
 var _js_callback = null
 var _current_upload_anim = "Idle"
@@ -85,13 +85,16 @@ func _apply_theme() -> void:
 
 func _ready() -> void:
 	_apply_theme()
+	btn_test.focus_mode = Control.FOCUS_NONE
 	for anim in anims_data.keys():
-		var path = "VBox/TabContainer/" + anim + "/"
+		var path = "MarginContainer/VBox/TabContainer/" + anim + "/"
 		anims_data[anim]["btn_upload"] = get_node(path + "TopBar" + anim + "/BtnUpload" + anim)
-		anims_data[anim]["texture_sheet"] = get_node(path + "Content" + anim + "/PanelSprite" + anim + "/TextureSheet" + anim)
-		anims_data[anim]["highlight"] = get_node(path + "Content" + anim + "/PanelSprite" + anim + "/TextureSheet" + anim + "/HighlightRect" + anim)
-		anims_data[anim]["anim_frame"] = get_node(path + "Content" + anim + "/PanelAnim" + anim + "/AnimFrame" + anim)
+		anims_data[anim]["btn_upload"].focus_mode = Control.FOCUS_NONE
+		anims_data[anim]["texture_sheet"] = get_node(path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim)
+		anims_data[anim]["highlight"] = get_node(path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim + "/HighlightRect" + anim)
+		anims_data[anim]["anim_frame"] = get_node(path + "Content" + anim + "/PanelSprites/PanelAnim/AnimFrame" + anim)
 		anims_data[anim]["slider_fps"] = get_node(path + "Controls" + anim + "/SliderFPS" + anim)
+		anims_data[anim]["slider_fps"].focus_mode = Control.FOCUS_NONE
 		anims_data[anim]["lbl_fps"] = get_node(path + "Controls" + anim + "/LblFPS" + anim)
 		anims_data[anim]["lbl_dims"] = get_node(path + "InfoBar" + anim + "/LblDims" + anim)
 		anims_data[anim]["lbl_frame"] = get_node(path + "InfoBar" + anim + "/LblFrame" + anim)
@@ -130,7 +133,7 @@ func _on_btn_upload_pressed(anim: String) -> void:
 		_load_editor_test(anim)
 
 func _on_btn_test_pressed() -> void:
-	vbox_main.visible = false
+	margin_main.visible = false
 	var level_scene = preload("res://level_1.tscn")
 	var level = level_scene.instantiate()
 	
@@ -150,7 +153,7 @@ func _on_btn_test_pressed() -> void:
 	level.tree_exited.connect(_on_level_exited)
 
 func _on_level_exited() -> void:
-	vbox_main.visible = true
+	margin_main.visible = true
 
 func _open_web_file_picker() -> void:
 	var js := """

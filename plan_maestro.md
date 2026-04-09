@@ -90,7 +90,9 @@ flowchart TD
 
 ---
 
-## 7. TODO Pendiente
+## 7. Próximos Pasos (Ver [todo_list.md](res://todo_list.md))
 
-- [ ] **Estética del mapa** — Mejorar el aspecto visual del nivel de pruebas (tileset, fondos, iluminación, decoraciones).
-- [ ] **Estética de la carga de spritesheet** — Mejorar la interfaz de carga (UI del menú de pestañas, previsualización, animaciones de transición).
+Para una lista detallada de tareas técnicas, consultar el archivo de seguimiento. Puntos clave inmediatos:
+- **Funcionalidad**: Añadir botón de **espejo horizontal** por animación.
+- **UI Bugfix**: Corregir el rectángulo de selección (highlight) que se deforma en los extremos del spritesheet.
+- **Arte**: Pulir la estética del nivel sandbox.

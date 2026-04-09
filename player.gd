@@ -75,10 +75,13 @@ func _fit_sprite_to_collision() -> void:
 	anim.position.y = col_bottom_y - col_height / 2.0
 
 func _physics_process(delta: float) -> void:
+	var has_crouch = anim.sprite_frames != null and anim.sprite_frames.has_animation("Crouch")
+	var has_jump = anim.sprite_frames != null and anim.sprite_frames.has_animation("Jump")
+
 	# Update crouch state using persistent variable to avoid flicker.
 	# Switching collision shapes can briefly break is_on_floor(),
 	# so we only enter/exit crouch based on input, not re-evaluate is_on_floor() every frame.
-	if Input.is_action_pressed("ui_down") and is_on_floor():
+	if Input.is_action_pressed("ui_down") and is_on_floor() and has_crouch:
 		is_crouching = true
 	elif not Input.is_action_pressed("ui_down"):
 		is_crouching = false
@@ -92,11 +95,12 @@ func _physics_process(delta: float) -> void:
 	# Gravity
 	if not is_on_floor():
 		velocity.y += gravity * delta
-		target_anim = "Jump"
+		if has_jump:
+			target_anim = "Jump"
 
 	# Jump
 	if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
-		if is_on_floor() and not is_crouching:
+		if is_on_floor() and not is_crouching and has_jump:
 			velocity.y = JUMP_VELOCITY
 
 	# Horizontal movement

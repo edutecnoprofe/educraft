@@ -1,8 +1,11 @@
-[gd_scene format=3 uid="uid://cfa2e3jb1xjjy"]
+[gd_scene load_steps=5 format=3 uid="uid://cfa2e3jb1xjjy"]
 
 [ext_resource type="Script" uid="uid://dr4dmxqduh3p0" path="res://main.gd" id="1_main"]
+[ext_resource type="FontFile" uid="uid://plus_jakarta_bold" path="res://Assets/Fonts/PlusJakartaSans-Bold.ttf" id="2_font_bold"]
+[ext_resource type="FontFile" uid="uid://plus_jakarta_reg" path="res://Assets/Fonts/PlusJakartaSans-Regular.ttf" id="3_font_reg"]
+[ext_resource type="FontFile" uid="uid://be_vietnam_bold" path="res://Assets/Fonts/BeVietnamPro-SemiBold.ttf" id="4_font_vietnam"]
 
-[node name="Main" type="Control" unique_id=97851723]
+[node name="Main" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,63 +14,86 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="VBox" type="VBoxContainer" parent="." unique_id=171014624]
+[node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
 
-[node name="TopBar" type="HBoxContainer" parent="VBox" unique_id=706288262]
+[node name="VBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" type="HBoxContainer" parent="MarginContainer/VBox"]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="LblTitle" type="Label" parent="VBox/TopBar" unique_id=1502985340]
+[node name="LblTitle" type="Label" parent="MarginContainer/VBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "🎮 Spritesheet Viewer"
+theme_override_fonts/font = ExtResource("4_font_vietnam")
+theme_override_font_sizes/font_size = 28
+text = "🎮 SpriteCraft"
 
-[node name="BtnTest" type="Button" parent="VBox/TopBar" unique_id=1050912545]
-custom_minimum_size = Vector2(150, 0)
+[node name="BtnTest" type="Button" parent="MarginContainer/VBox/TopBar"]
+custom_minimum_size = Vector2(160, 44)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
 disabled = true
 text = "🎮 Probar Nivel"
 
-[node name="TabContainer" type="TabContainer" parent="VBox" unique_id=1433868657]
+[node name="TabContainer" type="TabContainer" parent="MarginContainer/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-current_tab = 0
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_colors/font_selected_color = Color(0, 0, 0, 1)
+theme_override_colors/font_unselected_color = Color(0.3, 0.3, 0.3, 1)
 
-[node name="Idle" type="VBoxContainer" parent="VBox/TabContainer" unique_id=1575590389]
-layout_mode = 2
-metadata/_tab_index = 0
-
-[node name="TopBarIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle" unique_id=1544270067]
-custom_minimum_size = Vector2(0, 48)
+[node name="Idle" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer"]
 layout_mode = 2
 
-[node name="BtnUploadIdle" type="Button" parent="VBox/TabContainer/Idle/TopBarIdle" unique_id=117571765]
-custom_minimum_size = Vector2(200, 0)
+[node name="TopBarIdle" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Idle"]
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnUploadIdle" type="Button" parent="MarginContainer/VBox/TabContainer/Idle/TopBarIdle"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
-text = "📂 Cargar Spritesheet (Reposo)"
+text = "Cargar Reposo"
 
-[node name="ContentIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle" unique_id=1267212588]
+[node name="ContentIdle" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Idle"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 20
 
-[node name="PanelSpriteIdle" type="Panel" parent="VBox/TabContainer/Idle/ContentIdle" unique_id=1345340060]
-clip_contents = true
+[node name="PanelSprites" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 15
 
-[node name="TextureSheetIdle" type="TextureRect" parent="VBox/TabContainer/Idle/ContentIdle/PanelSpriteIdle" unique_id=191118458]
+[node name="LabelSheet" type="Label" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Spritesheet Completo"
+
+[node name="PanelSheet" type="Panel" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="TextureSheetIdle" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites/PanelSheet"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -77,17 +103,23 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HighlightRectIdle" type="ColorRect" parent="VBox/TabContainer/Idle/ContentIdle/PanelSpriteIdle/TextureSheetIdle" unique_id=795131946]
+[node name="HighlightRectIdle" type="ColorRect" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites/PanelSheet/TextureSheetIdle"]
 visible = false
 layout_mode = 1
 color = Color(0.42, 0.39, 1, 0.35)
 
-[node name="PanelAnimIdle" type="Panel" parent="VBox/TabContainer/Idle/ContentIdle" unique_id=2044653777]
-clip_contents = true
+[node name="LabelAnim" type="Label" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Previsualización Animada"
 
-[node name="AnimFrameIdle" type="TextureRect" parent="VBox/TabContainer/Idle/ContentIdle/PanelAnimIdle" unique_id=424442086]
+[node name="PanelAnim" type="Panel" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="AnimFrameIdle" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites/PanelAnim"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -97,89 +129,111 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ControlsIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle" unique_id=27877175]
+[node name="Spacer" type="Control" parent="MarginContainer/VBox/TabContainer/Idle/ContentIdle/PanelSprites"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ControlsIdle" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Idle"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="LblFPSIdle" type="Label" parent="VBox/TabContainer/Idle/ControlsIdle" unique_id=1093872862]
+[node name="LblFPSIdle" type="Label" parent="MarginContainer/VBox/TabContainer/Idle/ControlsIdle"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 text = "FPS: 8"
 vertical_alignment = 1
 
-[node name="SliderFPSIdle" type="HSlider" parent="VBox/TabContainer/Idle/ControlsIdle" unique_id=945481488]
+[node name="SliderFPSIdle" type="HSlider" parent="MarginContainer/VBox/TabContainer/Idle/ControlsIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 1.0
 max_value = 30.0
 value = 8.0
 
-[node name="InfoBarIdle" type="HBoxContainer" parent="VBox/TabContainer/Idle" unique_id=1378645784]
-custom_minimum_size = Vector2(0, 48)
+[node name="InfoBarIdle" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Idle"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="LblDimsIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle" unique_id=1914878029]
+[node name="LblDimsIdle" type="Label" parent="MarginContainer/VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Imagen: —"
+text = "Imagen: --"
 horizontal_alignment = 1
 
-[node name="LblFrameIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle" unique_id=1798451750]
+[node name="LblFrameIdle" type="Label" parent="MarginContainer/VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Frame: —"
+text = "Frame: --"
 horizontal_alignment = 1
 
-[node name="LblCountIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle" unique_id=1762297681]
+[node name="LblCountIdle" type="Label" parent="MarginContainer/VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Nº Frames: —"
+text = "Nº Frames: --"
 horizontal_alignment = 1
 
-[node name="LblCurrentIdle" type="Label" parent="VBox/TabContainer/Idle/InfoBarIdle" unique_id=1457442272]
+[node name="LblCurrentIdle" type="Label" parent="MarginContainer/VBox/TabContainer/Idle/InfoBarIdle"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Actual: —"
+text = "Actual: --"
 horizontal_alignment = 1
 
-[node name="LblAdviceIdle" type="Label" parent="VBox/TabContainer/Idle" unique_id=1280692190]
+[node name="LblAdviceIdle" type="Label" parent="MarginContainer/VBox/TabContainer/Idle"]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="Walk" type="VBoxContainer" parent="VBox/TabContainer" unique_id=55288902]
+[node name="Walk" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer"]
+layout_mode = 2
 visible = false
-layout_mode = 2
-metadata/_tab_index = 1
 
-[node name="TopBarWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk" unique_id=118170448]
-custom_minimum_size = Vector2(0, 48)
+[node name="TopBarWalk" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Walk"]
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="BtnUploadWalk" type="Button" parent="VBox/TabContainer/Walk/TopBarWalk" unique_id=1992045271]
-custom_minimum_size = Vector2(200, 0)
+[node name="BtnUploadWalk" type="Button" parent="MarginContainer/VBox/TabContainer/Walk/TopBarWalk"]
+custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
-text = "📂 Cargar Spritesheet (Andar)"
+text = "Cargar Andar"
 
-[node name="ContentWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk" unique_id=730680879]
+[node name="ContentWalk" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Walk"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 20
 
-[node name="PanelSpriteWalk" type="Panel" parent="VBox/TabContainer/Walk/ContentWalk" unique_id=1212819862]
-clip_contents = true
+[node name="PanelSprites" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 15
 
-[node name="TextureSheetWalk" type="TextureRect" parent="VBox/TabContainer/Walk/ContentWalk/PanelSpriteWalk" unique_id=698083090]
+[node name="LabelSheet" type="Label" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Spritesheet Completo"
+
+[node name="PanelSheet" type="Panel" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="TextureSheetWalk" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites/PanelSheet"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -189,17 +243,23 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HighlightRectWalk" type="ColorRect" parent="VBox/TabContainer/Walk/ContentWalk/PanelSpriteWalk/TextureSheetWalk" unique_id=456045714]
+[node name="HighlightRectWalk" type="ColorRect" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites/PanelSheet/TextureSheetWalk"]
 visible = false
 layout_mode = 1
 color = Color(0.42, 0.39, 1, 0.35)
 
-[node name="PanelAnimWalk" type="Panel" parent="VBox/TabContainer/Walk/ContentWalk" unique_id=841389299]
-clip_contents = true
+[node name="LabelAnim" type="Label" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Previsualización Animada"
 
-[node name="AnimFrameWalk" type="TextureRect" parent="VBox/TabContainer/Walk/ContentWalk/PanelAnimWalk" unique_id=799858371]
+[node name="PanelAnim" type="Panel" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="AnimFrameWalk" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites/PanelAnim"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -209,89 +269,111 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ControlsWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk" unique_id=824882117]
+[node name="Spacer" type="Control" parent="MarginContainer/VBox/TabContainer/Walk/ContentWalk/PanelSprites"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ControlsWalk" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Walk"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="LblFPSWalk" type="Label" parent="VBox/TabContainer/Walk/ControlsWalk" unique_id=221862817]
+[node name="LblFPSWalk" type="Label" parent="MarginContainer/VBox/TabContainer/Walk/ControlsWalk"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 text = "FPS: 8"
 vertical_alignment = 1
 
-[node name="SliderFPSWalk" type="HSlider" parent="VBox/TabContainer/Walk/ControlsWalk" unique_id=1814308439]
+[node name="SliderFPSWalk" type="HSlider" parent="MarginContainer/VBox/TabContainer/Walk/ControlsWalk"]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 1.0
 max_value = 30.0
 value = 8.0
 
-[node name="InfoBarWalk" type="HBoxContainer" parent="VBox/TabContainer/Walk" unique_id=1038413206]
-custom_minimum_size = Vector2(0, 48)
+[node name="InfoBarWalk" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Walk"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="LblDimsWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk" unique_id=1902276628]
+[node name="LblDimsWalk" type="Label" parent="MarginContainer/VBox/TabContainer/Walk/InfoBarWalk"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Imagen: —"
+text = "Imagen: --"
 horizontal_alignment = 1
 
-[node name="LblFrameWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk" unique_id=2024976554]
+[node name="LblFrameWalk" type="Label" parent="MarginContainer/VBox/TabContainer/Walk/InfoBarWalk"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Frame: —"
+text = "Frame: --"
 horizontal_alignment = 1
 
-[node name="LblCountWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk" unique_id=623709223]
+[node name="LblCountWalk" type="Label" parent="MarginContainer/VBox/TabContainer/Walk/InfoBarWalk"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Nº Frames: —"
+text = "Nº Frames: --"
 horizontal_alignment = 1
 
-[node name="LblCurrentWalk" type="Label" parent="VBox/TabContainer/Walk/InfoBarWalk" unique_id=1282179606]
+[node name="LblCurrentWalk" type="Label" parent="MarginContainer/VBox/TabContainer/Walk/InfoBarWalk"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Actual: —"
+text = "Actual: --"
 horizontal_alignment = 1
 
-[node name="LblAdviceWalk" type="Label" parent="VBox/TabContainer/Walk" unique_id=780374861]
+[node name="LblAdviceWalk" type="Label" parent="MarginContainer/VBox/TabContainer/Walk"]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="Jump" type="VBoxContainer" parent="VBox/TabContainer" unique_id=1549329995]
+[node name="Jump" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer"]
+layout_mode = 2
 visible = false
-layout_mode = 2
-metadata/_tab_index = 2
 
-[node name="TopBarJump" type="HBoxContainer" parent="VBox/TabContainer/Jump" unique_id=599195732]
-custom_minimum_size = Vector2(0, 48)
+[node name="TopBarJump" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Jump"]
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="BtnUploadJump" type="Button" parent="VBox/TabContainer/Jump/TopBarJump" unique_id=1603207640]
-custom_minimum_size = Vector2(200, 0)
+[node name="BtnUploadJump" type="Button" parent="MarginContainer/VBox/TabContainer/Jump/TopBarJump"]
+custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
-text = "📂 Cargar Spritesheet (Saltar)"
+text = "Cargar Saltar"
 
-[node name="ContentJump" type="HBoxContainer" parent="VBox/TabContainer/Jump" unique_id=309132189]
+[node name="ContentJump" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Jump"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 20
 
-[node name="PanelSpriteJump" type="Panel" parent="VBox/TabContainer/Jump/ContentJump" unique_id=1742433933]
-clip_contents = true
+[node name="PanelSprites" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 15
 
-[node name="TextureSheetJump" type="TextureRect" parent="VBox/TabContainer/Jump/ContentJump/PanelSpriteJump" unique_id=1020328023]
+[node name="LabelSheet" type="Label" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Spritesheet Completo"
+
+[node name="PanelSheet" type="Panel" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="TextureSheetJump" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites/PanelSheet"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -301,17 +383,23 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HighlightRectJump" type="ColorRect" parent="VBox/TabContainer/Jump/ContentJump/PanelSpriteJump/TextureSheetJump" unique_id=1501582273]
+[node name="HighlightRectJump" type="ColorRect" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites/PanelSheet/TextureSheetJump"]
 visible = false
 layout_mode = 1
 color = Color(0.42, 0.39, 1, 0.35)
 
-[node name="PanelAnimJump" type="Panel" parent="VBox/TabContainer/Jump/ContentJump" unique_id=104539531]
-clip_contents = true
+[node name="LabelAnim" type="Label" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Previsualización Animada"
 
-[node name="AnimFrameJump" type="TextureRect" parent="VBox/TabContainer/Jump/ContentJump/PanelAnimJump" unique_id=2089712492]
+[node name="PanelAnim" type="Panel" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="AnimFrameJump" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites/PanelAnim"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -321,89 +409,111 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ControlsJump" type="HBoxContainer" parent="VBox/TabContainer/Jump" unique_id=1925559479]
+[node name="Spacer" type="Control" parent="MarginContainer/VBox/TabContainer/Jump/ContentJump/PanelSprites"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ControlsJump" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Jump"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="LblFPSJump" type="Label" parent="VBox/TabContainer/Jump/ControlsJump" unique_id=1866986460]
+[node name="LblFPSJump" type="Label" parent="MarginContainer/VBox/TabContainer/Jump/ControlsJump"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 text = "FPS: 8"
 vertical_alignment = 1
 
-[node name="SliderFPSJump" type="HSlider" parent="VBox/TabContainer/Jump/ControlsJump" unique_id=1390928022]
+[node name="SliderFPSJump" type="HSlider" parent="MarginContainer/VBox/TabContainer/Jump/ControlsJump"]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 1.0
 max_value = 30.0
 value = 8.0
 
-[node name="InfoBarJump" type="HBoxContainer" parent="VBox/TabContainer/Jump" unique_id=787885785]
-custom_minimum_size = Vector2(0, 48)
+[node name="InfoBarJump" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Jump"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="LblDimsJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump" unique_id=1912352528]
+[node name="LblDimsJump" type="Label" parent="MarginContainer/VBox/TabContainer/Jump/InfoBarJump"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Imagen: —"
+text = "Imagen: --"
 horizontal_alignment = 1
 
-[node name="LblFrameJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump" unique_id=2085400727]
+[node name="LblFrameJump" type="Label" parent="MarginContainer/VBox/TabContainer/Jump/InfoBarJump"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Frame: —"
+text = "Frame: --"
 horizontal_alignment = 1
 
-[node name="LblCountJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump" unique_id=673507682]
+[node name="LblCountJump" type="Label" parent="MarginContainer/VBox/TabContainer/Jump/InfoBarJump"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Nº Frames: —"
+text = "Nº Frames: --"
 horizontal_alignment = 1
 
-[node name="LblCurrentJump" type="Label" parent="VBox/TabContainer/Jump/InfoBarJump" unique_id=935068176]
+[node name="LblCurrentJump" type="Label" parent="MarginContainer/VBox/TabContainer/Jump/InfoBarJump"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Actual: —"
+text = "Actual: --"
 horizontal_alignment = 1
 
-[node name="LblAdviceJump" type="Label" parent="VBox/TabContainer/Jump" unique_id=1894888861]
+[node name="LblAdviceJump" type="Label" parent="MarginContainer/VBox/TabContainer/Jump"]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="Crouch" type="VBoxContainer" parent="VBox/TabContainer" unique_id=1621479340]
+[node name="Crouch" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer"]
+layout_mode = 2
 visible = false
-layout_mode = 2
-metadata/_tab_index = 3
 
-[node name="TopBarCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch" unique_id=2103906462]
-custom_minimum_size = Vector2(0, 48)
+[node name="TopBarCrouch" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Crouch"]
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="BtnUploadCrouch" type="Button" parent="VBox/TabContainer/Crouch/TopBarCrouch" unique_id=67850591]
-custom_minimum_size = Vector2(200, 0)
+[node name="BtnUploadCrouch" type="Button" parent="MarginContainer/VBox/TabContainer/Crouch/TopBarCrouch"]
+custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
-text = "📂 Cargar Spritesheet (Agacharse)"
+text = "Cargar Agacharse"
 
-[node name="ContentCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch" unique_id=760420957]
+[node name="ContentCrouch" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Crouch"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 20
 
-[node name="PanelSpriteCrouch" type="Panel" parent="VBox/TabContainer/Crouch/ContentCrouch" unique_id=575453396]
-clip_contents = true
+[node name="PanelSprites" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 15
 
-[node name="TextureSheetCrouch" type="TextureRect" parent="VBox/TabContainer/Crouch/ContentCrouch/PanelSpriteCrouch" unique_id=813392951]
+[node name="LabelSheet" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Spritesheet Completo"
+
+[node name="PanelSheet" type="Panel" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="TextureSheetCrouch" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites/PanelSheet"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -413,17 +523,23 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HighlightRectCrouch" type="ColorRect" parent="VBox/TabContainer/Crouch/ContentCrouch/PanelSpriteCrouch/TextureSheetCrouch" unique_id=617114428]
+[node name="HighlightRectCrouch" type="ColorRect" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites/PanelSheet/TextureSheetCrouch"]
 visible = false
 layout_mode = 1
 color = Color(0.42, 0.39, 1, 0.35)
 
-[node name="PanelAnimCrouch" type="Panel" parent="VBox/TabContainer/Crouch/ContentCrouch" unique_id=1948595788]
-clip_contents = true
+[node name="LabelAnim" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "Previsualización Animada"
 
-[node name="AnimFrameCrouch" type="TextureRect" parent="VBox/TabContainer/Crouch/ContentCrouch/PanelAnimCrouch" unique_id=1461658234]
+[node name="PanelAnim" type="Panel" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+clip_contents = true
+
+[node name="AnimFrameCrouch" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites/PanelAnim"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -433,59 +549,69 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ControlsCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch" unique_id=1019376993]
+[node name="Spacer" type="Control" parent="MarginContainer/VBox/TabContainer/Crouch/ContentCrouch/PanelSprites"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ControlsCrouch" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Crouch"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="LblFPSCrouch" type="Label" parent="VBox/TabContainer/Crouch/ControlsCrouch" unique_id=23616617]
+[node name="LblFPSCrouch" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch/ControlsCrouch"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 text = "FPS: 8"
 vertical_alignment = 1
 
-[node name="SliderFPSCrouch" type="HSlider" parent="VBox/TabContainer/Crouch/ControlsCrouch" unique_id=452353227]
+[node name="SliderFPSCrouch" type="HSlider" parent="MarginContainer/VBox/TabContainer/Crouch/ControlsCrouch"]
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 1.0
 max_value = 30.0
 value = 8.0
 
-[node name="InfoBarCrouch" type="HBoxContainer" parent="VBox/TabContainer/Crouch" unique_id=1495400350]
-custom_minimum_size = Vector2(0, 48)
+[node name="InfoBarCrouch" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Crouch"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="LblDimsCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch" unique_id=1588156359]
+[node name="LblDimsCrouch" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch/InfoBarCrouch"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Imagen: —"
+text = "Imagen: --"
 horizontal_alignment = 1
 
-[node name="LblFrameCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch" unique_id=2091665594]
+[node name="LblFrameCrouch" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch/InfoBarCrouch"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Frame: —"
+text = "Frame: --"
 horizontal_alignment = 1
 
-[node name="LblCountCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch" unique_id=1558736814]
+[node name="LblCountCrouch" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch/InfoBarCrouch"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Nº Frames: —"
+text = "Nº Frames: --"
 horizontal_alignment = 1
 
-[node name="LblCurrentCrouch" type="Label" parent="VBox/TabContainer/Crouch/InfoBarCrouch" unique_id=1675806567]
+[node name="LblCurrentCrouch" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch/InfoBarCrouch"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Actual: —"
+text = "Actual: --"
 horizontal_alignment = 1
 
-[node name="LblAdviceCrouch" type="Label" parent="VBox/TabContainer/Crouch" unique_id=1104823202]
+[node name="LblAdviceCrouch" type="Label" parent="MarginContainer/VBox/TabContainer/Crouch"]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3

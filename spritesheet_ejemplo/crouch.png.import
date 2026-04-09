@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy2ith7h3nicb"
-path="res://.godot/imported/index.icon.png-c4a9e96706e70b250c0b0144b6b11313.ctex"
+uid="uid://ekekorecbiif"
+path="res://.godot/imported/crouch.png-4802b1d5fcb3dd2a4b071ddb68fbaf97.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://exports/index.icon.png"
-dest_files=["res://.godot/imported/index.icon.png-c4a9e96706e70b250c0b0144b6b11313.ctex"]
+source_file="res://spritesheet_ejemplo/crouch.png"
+dest_files=["res://.godot/imported/crouch.png-4802b1d5fcb3dd2a4b071ddb68fbaf97.ctex"]
 
 [params]
 
