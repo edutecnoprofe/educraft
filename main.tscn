@@ -42,6 +42,20 @@ theme_override_fonts/font = ExtResource("4_font_vietnam")
 theme_override_font_sizes/font_size = 28
 text = "🎮 SpriteCraft"
 
+[node name="BtnExport" type="Button" parent="MarginContainer/VBox/TopBar"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 14
+text = "💾 Guardar ZIP"
+
+[node name="BtnImport" type="Button" parent="MarginContainer/VBox/TopBar"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 14
+text = "📂 Cargar ZIP"
+
 [node name="BtnTest" type="Button" parent="MarginContainer/VBox/TopBar"]
 custom_minimum_size = Vector2(160, 44)
 layout_mode = 2
@@ -71,6 +85,13 @@ layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
 text = "Cargar Reposo"
+
+[node name="BtnFlipIdle" type="Button" parent="MarginContainer/VBox/TabContainer/Idle/TopBarIdle"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 14
+text = "Invertir"
 
 [node name="ContentIdle" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Idle"]
 layout_mode = 2
@@ -212,6 +233,13 @@ theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
 text = "Cargar Andar"
 
+[node name="BtnFlipWalk" type="Button" parent="MarginContainer/VBox/TabContainer/Walk/TopBarWalk"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 14
+text = "Invertir"
+
 [node name="ContentWalk" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Walk"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -352,6 +380,13 @@ theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
 text = "Cargar Saltar"
 
+[node name="BtnFlipJump" type="Button" parent="MarginContainer/VBox/TabContainer/Jump/TopBarJump"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 14
+text = "Invertir"
+
 [node name="ContentJump" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Jump"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -491,6 +526,13 @@ layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 14
 text = "Cargar Agacharse"
+
+[node name="BtnFlipCrouch" type="Button" parent="MarginContainer/VBox/TabContainer/Crouch/TopBarCrouch"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 14
+text = "Invertir"
 
 [node name="ContentCrouch" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Crouch"]
 layout_mode = 2

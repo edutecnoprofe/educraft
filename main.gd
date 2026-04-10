@@ -1,10 +1,13 @@
 extends Control
 
 @onready var btn_test: Button = $MarginContainer/VBox/TopBar/BtnTest
+@onready var btn_export: Button = $MarginContainer/VBox/TopBar/BtnExport
+@onready var btn_import: Button = $MarginContainer/VBox/TopBar/BtnImport
 @onready var margin_main: MarginContainer = $MarginContainer
 @onready var lbl_title: Label = $MarginContainer/VBox/TopBar/LblTitle
 
 var _js_callback = null
+var _js_zip_callback = null
 var _current_upload_anim = "Idle"
 
 var anims_data = {
@@ -90,6 +93,8 @@ func _ready() -> void:
 		var path = "MarginContainer/VBox/TabContainer/" + anim + "/"
 		anims_data[anim]["btn_upload"] = get_node(path + "TopBar" + anim + "/BtnUpload" + anim)
 		anims_data[anim]["btn_upload"].focus_mode = Control.FOCUS_NONE
+		anims_data[anim]["btn_flip"] = get_node(path + "TopBar" + anim + "/BtnFlip" + anim)
+		anims_data[anim]["btn_flip"].focus_mode = Control.FOCUS_NONE
 		anims_data[anim]["texture_sheet"] = get_node(path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim)
 		anims_data[anim]["highlight"] = get_node(path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim + "/HighlightRect" + anim)
 		anims_data[anim]["anim_frame"] = get_node(path + "Content" + anim + "/PanelSprites/PanelAnim/AnimFrame" + anim)
@@ -103,15 +108,21 @@ func _ready() -> void:
 		anims_data[anim]["lbl_advice"] = get_node(path + "LblAdvice" + anim)
 		
 		anims_data[anim]["btn_upload"].pressed.connect(_on_btn_upload_pressed.bind(anim))
+		anims_data[anim]["btn_flip"].pressed.connect(_on_btn_flip_pressed.bind(anim))
 		anims_data[anim]["slider_fps"].value_changed.connect(_on_fps_changed.bind(anim))
 		
 		anims_data[anim]["highlight"].visible = false
 		anims_data[anim]["lbl_advice"].visible = false
 
 	btn_test.pressed.connect(_on_btn_test_pressed)
+	btn_export.pressed.connect(_on_btn_export_pressed)
+	btn_export.focus_mode = Control.FOCUS_NONE
+	btn_import.pressed.connect(_on_btn_import_pressed)
+	btn_import.focus_mode = Control.FOCUS_NONE
 
 	if OS.has_feature("web"):
 		_js_callback = JavaScriptBridge.create_callback(_on_file_received)
+		_js_zip_callback = JavaScriptBridge.create_callback(_on_zip_received)
 	else:
 		_load_editor_test("Idle")
 
@@ -131,6 +142,21 @@ func _on_btn_upload_pressed(anim: String) -> void:
 		_open_web_file_picker()
 	else:
 		_load_editor_test(anim)
+
+func _on_btn_flip_pressed(anim: String) -> void:
+	var data = anims_data[anim]
+	if data["img"] == null or data["frames"] == 0:
+		return
+	var img: Image = data["img"]
+	var f_size: int = data["size"]
+	var num_f: int = data["frames"]
+	var flipped: Image = img.duplicate()
+	flipped.fill(Color(0, 0, 0, 0))
+	for i in range(num_f):
+		var region = img.get_region(Rect2(i * f_size, 0, f_size, img.get_height()))
+		region.flip_x()
+		flipped.blit_rect(region, Rect2(0, 0, f_size, img.get_height()), Vector2(i * f_size, 0))
+	_process_image(flipped, anim)
 
 func _on_btn_test_pressed() -> void:
 	margin_main.visible = false
@@ -257,13 +283,21 @@ func _update_highlight(anim: String) -> void:
 	var data = anims_data[anim]
 	if data["texture_sheet"].texture == null or data["size"] == 0:
 		return
-	var tex_w: float = float(data["texture_sheet"].texture.get_width())
-	var rect_w: float = data["texture_sheet"].size.x
-	var scale_x: float = rect_w / tex_w if tex_w > 0 else 1.0
-	var fw_scaled: float = data["size"] * scale_x
+		
+	var tex_size = data["texture_sheet"].texture.get_size()
+	var rect_size = data["texture_sheet"].size
+	
+	if tex_size.x == 0 or tex_size.y == 0:
+		return
+		
+	var scale_factor = min(rect_size.x / tex_size.x, rect_size.y / tex_size.y)
+	var drawn_size = tex_size * scale_factor
+	var offset = (rect_size - drawn_size) / 2.0
+	
+	var fw_scaled = data["size"] * scale_factor
 
-	data["highlight"].position = Vector2(data["current"] * fw_scaled, 0.0)
-	data["highlight"].size = Vector2(fw_scaled, data["texture_sheet"].size.y)
+	data["highlight"].position = Vector2(offset.x + data["current"] * fw_scaled, offset.y)
+	data["highlight"].size = Vector2(fw_scaled, drawn_size.y)
 
 func _on_fps_changed(value: float, anim: String) -> void:
 	anims_data[anim]["fps"] = value
@@ -272,3 +306,132 @@ func _on_fps_changed(value: float, anim: String) -> void:
 func _show_advice(anim: String, msg: String) -> void:
 	anims_data[anim]["lbl_advice"].text = msg
 	anims_data[anim]["lbl_advice"].visible = true
+
+# ─── ZIP EXPORT ───────────────────────────────────────────────
+func _on_btn_export_pressed() -> void:
+	# Build JSON config
+	var config := {}
+	for anim in anims_data.keys():
+		var d = anims_data[anim]
+		if d["img"] != null:
+			config[anim] = { "fps": d["fps"], "frames": d["frames"], "size": d["size"] }
+	
+	if config.is_empty():
+		push_warning("ZIP export: no hay spritesheets cargados.")
+		return
+
+	var json_bytes := JSON.stringify(config, "\t").to_utf8_buffer()
+
+	var zip_path := "user://proyecto_export.zip"
+	var zipper := ZIPPacker.new()
+	if zipper.open(zip_path) != OK:
+		push_error("No se pudo crear el ZIP en user://")
+		return
+
+	# Add each PNG
+	for anim in anims_data.keys():
+		var d = anims_data[anim]
+		if d["img"] != null:
+			var png_bytes: PackedByteArray = d["img"].save_png_to_buffer()
+			zipper.start_file(anim + ".png")
+			zipper.write_file(png_bytes)
+			zipper.close_file()
+
+	# Add config.json
+	zipper.start_file("config.json")
+	zipper.write_file(json_bytes)
+	zipper.close_file()
+	zipper.close()
+
+	# Read back the ZIP bytes and trigger browser download
+	var zip_bytes := FileAccess.get_file_as_bytes(zip_path)
+	if zip_bytes.is_empty():
+		push_error("ZIP generado está vacío.")
+		return
+
+	var now := Time.get_datetime_dict_from_system()
+	var filename := "%04d-%02d-%02d-%02d-%02d-JUEGO.zip" % [
+		now["year"], now["month"], now["day"], now["hour"], now["minute"]
+	]
+
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(zip_bytes, filename)
+	else:
+		var desktop := OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)
+		var dest := desktop + "/" + filename
+		var f := FileAccess.open(dest, FileAccess.WRITE)
+		if f:
+			f.store_buffer(zip_bytes)
+			f.close()
+			print("ZIP guardado en: ", dest)
+
+# ─── ZIP IMPORT ───────────────────────────────────────────────
+func _on_btn_import_pressed() -> void:
+	if OS.has_feature("web"):
+		_open_web_zip_picker()
+	else:
+		print("[Editor] Importación ZIP solo disponible en web.")
+
+func _open_web_zip_picker() -> void:
+	var js := """
+	(function() {
+		var input = document.createElement('input');
+		input.type  = 'file';
+		input.accept = '.zip,application/zip';
+		input.onchange = function(e) {
+			var file   = e.target.files[0];
+			var reader = new FileReader();
+			reader.onload = function(ev) {
+				window._godot_zip_cb(new Uint8Array(ev.target.result));
+			};
+			reader.readAsArrayBuffer(file);
+		};
+		input.click();
+	})();
+	"""
+	JavaScriptBridge.get_interface("window")["_godot_zip_cb"] = _js_zip_callback
+	JavaScriptBridge.eval(js)
+
+func _on_zip_received(args: Array) -> void:
+	var buffer := JavaScriptBridge.js_buffer_to_packed_byte_array(args[0])
+	
+	# Save temporarily so ZIPReader can open it from path
+	var tmp_path := "user://proyecto_import.zip"
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if not f:
+		push_error("No se pudo escribir el ZIP temporal.")
+		return
+	f.store_buffer(buffer)
+	f.close()
+	
+	var reader := ZIPReader.new()
+	if reader.open(tmp_path) != OK:
+		push_error("No se pudo abrir el ZIP importado.")
+		return
+	
+	# Read config.json first
+	var json_txt := reader.read_file("config.json").get_string_from_utf8()
+	var config = JSON.parse_string(json_txt)
+	if config == null:
+		push_error("config.json inválido o no encontrado en el ZIP.")
+		reader.close()
+		return
+	
+	# Restore each animation
+	for anim in config.keys():
+		if not anims_data.has(anim):
+			continue
+		var cfg = config[anim]
+		var png_bytes := reader.read_file(anim + ".png")
+		if png_bytes.is_empty():
+			continue
+		var img := Image.new()
+		if img.load_png_from_buffer(png_bytes) == OK:
+			_process_image(img, anim)
+			# Restore FPS after _process_image resets it
+			var fps_val: float = float(cfg["fps"])
+			anims_data[anim]["fps"] = fps_val
+			anims_data[anim]["slider_fps"].value = fps_val
+			anims_data[anim]["lbl_fps"].text = "FPS: %d" % int(fps_val)
+	
+	reader.close()
