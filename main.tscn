@@ -657,3 +657,165 @@ layout_mode = 2
 theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
+
+[node name="Fondo" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer"]
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 16
+
+[node name="LblTitleFondo" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 16
+text = "🌄 Capas de Fondo Parallax"
+
+[node name="LblHintFondo" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 12
+text = "Slider a la derecha = capa más cercana (se mueve más rápido). Slider a la izquierda = fondo lejano (lento)."
+autowrap_mode = 3
+
+[node name="LayerRow1" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnUploadLayer1" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "📂 Capa 1"
+
+[node name="PanelPreviewLayer1" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1"]
+custom_minimum_size = Vector2(160, 100)
+layout_mode = 2
+clip_contents = true
+
+[node name="PreviewLayer1" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1/PanelPreviewLayer1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VBoxSlider1" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="LblSpeedLayer1" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1/VBoxSlider1"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 13
+text = "Velocidad: 0.10"
+
+[node name="SliderSpeedLayer1" type="HSlider" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1/VBoxSlider1"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 1.0
+step = 0.01
+value = 0.1
+
+[node name="LayerRow2" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnUploadLayer2" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "📂 Capa 2"
+
+[node name="PanelPreviewLayer2" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2"]
+custom_minimum_size = Vector2(160, 100)
+layout_mode = 2
+clip_contents = true
+
+[node name="PreviewLayer2" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2/PanelPreviewLayer2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VBoxSlider2" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="LblSpeedLayer2" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2/VBoxSlider2"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 13
+text = "Velocidad: 0.10"
+
+[node name="SliderSpeedLayer2" type="HSlider" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2/VBoxSlider2"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 1.0
+step = 0.01
+value = 0.1
+
+[node name="LayerRow3" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnUploadLayer3" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 13
+text = "📂 Capa 3"
+
+[node name="PanelPreviewLayer3" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3"]
+custom_minimum_size = Vector2(160, 100)
+layout_mode = 2
+clip_contents = true
+
+[node name="PreviewLayer3" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3/PanelPreviewLayer3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VBoxSlider3" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="LblSpeedLayer3" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3/VBoxSlider3"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 13
+text = "Velocidad: 0.10"
+
+[node name="SliderSpeedLayer3" type="HSlider" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3/VBoxSlider3"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 1.0
+step = 0.01
+value = 0.1

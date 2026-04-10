@@ -5,6 +5,7 @@ extends Node2D
 @onready var tilemap = $TileMapLayer
 
 var _anim_pack = {}
+var _parallax_pack = {}
 var FruitClass = preload("res://fruit.gd")
 var SpikeClass = preload("res://spike.gd")
 
@@ -28,6 +29,7 @@ const SRC = 0
 
 func _ready():
 	btn_back.pressed.connect(_on_btn_back_pressed)
+	_setup_parallax()
 	_build_tileset()
 	_create_ui()
 	_build_level()
@@ -139,8 +141,29 @@ func get_random_fruit_spawn(player_world_pos: Vector2) -> Vector2:
 			best = z
 	return best
 
-func setup(anim_pack: Dictionary):
+func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}):
 	_anim_pack = anim_pack
+	_parallax_pack = parallax_pack
+
+func _setup_parallax() -> void:
+	if _parallax_pack.is_empty():
+		return
+	var pb := ParallaxBackground.new()
+	add_child(pb)
+	move_child(pb, 0)  # behind everything
+	for i in _parallax_pack.keys():
+		var d = _parallax_pack[i]
+		var tex: ImageTexture = d["texture"]
+		var pl := ParallaxLayer.new()
+		pl.motion_scale = Vector2(d["speed"], 0.2)
+		pl.motion_mirroring = Vector2(tex.get_width(), 0)
+		var tr := TextureRect.new()
+		tr.texture = tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_TILE
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pl.add_child(tr)
+		pb.add_child(pl)
 
 # ── TileSet creation ─────────────────────────────────────────────────────────
 func _build_tileset():

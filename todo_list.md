@@ -9,7 +9,7 @@
 - [ ] **Feedback visual**: Mostrar iconos bloqueados (grisados) para las habilidades si el alumno no ha subido el spritesheet correspondiente.
 
 ## Parallax y Fondos
-- [ ] **Pantalla de Fondo Parallax**: Añadir una pantalla donde se puedan cargar 3 capas de parallax diferentes con 3 botones, asignando un slider de cercanía para cada una de las capas.
+- [x] **Pantalla de Fondo Parallax**: Añadir una pantalla donde se puedan cargar 3 capas de parallax diferentes con 3 botones, asignando un slider de cercanía para cada una de las capas.
 
 ## Editor de Mapa y Elementos ("Frutas")
 - [ ] **Pantalla de Dibujar Mapa**: Permitir subir un dibujo de 9 tiles (3x3) y habilitar una herramienta para "pintar" un mapa con él.

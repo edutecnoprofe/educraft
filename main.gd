@@ -10,6 +10,15 @@ var _js_callback = null
 var _js_zip_callback = null
 var _current_upload_anim = "Idle"
 
+# ── Parallax ──────────────────────────────────────────────────
+var _upload_mode = "anim"  # "anim" | "parallax"
+var _current_parallax_layer = 1
+var parallax_data = {
+	1: { "img": null, "speed": 0.10 },
+	2: { "img": null, "speed": 0.10 },
+	3: { "img": null, "speed": 0.10 },
+}
+
 var anims_data = {
 	"Idle": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
 	"Walk": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
@@ -120,6 +129,20 @@ func _ready() -> void:
 	btn_import.pressed.connect(_on_btn_import_pressed)
 	btn_import.focus_mode = Control.FOCUS_NONE
 
+	# ── Parallax tab nodes ────────────────────────────────────
+	var fondo_base = "MarginContainer/VBox/TabContainer/Fondo/"
+	for i in [1, 2, 3]:
+		var btn_up = get_node(fondo_base + "LayerRow%d/BtnUploadLayer%d" % [i, i])
+		btn_up.focus_mode = Control.FOCUS_NONE
+		btn_up.pressed.connect(_on_btn_parallax_upload.bind(i))
+		var slider = get_node(fondo_base + "LayerRow%d/VBoxSlider%d/SliderSpeedLayer%d" % [i, i, i])
+		slider.focus_mode = Control.FOCUS_NONE
+		slider.value_changed.connect(_on_parallax_speed_changed.bind(i))
+		parallax_data[i]["btn"] = btn_up
+		parallax_data[i]["slider"] = slider
+		parallax_data[i]["lbl_speed"] = get_node(fondo_base + "LayerRow%d/VBoxSlider%d/LblSpeedLayer%d" % [i, i, i])
+		parallax_data[i]["preview"] = get_node(fondo_base + "LayerRow%d/PanelPreviewLayer%d/PreviewLayer%d" % [i, i, i])
+
 	if OS.has_feature("web"):
 		_js_callback = JavaScriptBridge.create_callback(_on_file_received)
 		_js_zip_callback = JavaScriptBridge.create_callback(_on_zip_received)
@@ -137,11 +160,47 @@ func _load_editor_test(anim: String) -> void:
 Pon un spritesheet en res://spritesheet1.png")
 
 func _on_btn_upload_pressed(anim: String) -> void:
+	_upload_mode = "anim"
 	_current_upload_anim = anim
 	if OS.has_feature("web"):
 		_open_web_file_picker()
 	else:
 		_load_editor_test(anim)
+
+func _on_btn_parallax_upload(layer: int) -> void:
+	_upload_mode = "parallax"
+	_current_parallax_layer = layer
+	if OS.has_feature("web"):
+		_open_web_file_picker()
+	else:
+		# En el editor, abre el FileDialog nativo
+		var fd = FileDialog.new()
+		fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		fd.filters = ["*.png ; PNG", "*.jpg ; JPG", "*.jpeg ; JPEG"]
+		add_child(fd)
+		fd.popup_centered(Vector2(800, 600))
+		fd.file_selected.connect(func(path: String):
+			var img = Image.load_from_file(path)
+			if img:
+				_apply_parallax_image(img, _current_parallax_layer)
+			fd.queue_free()
+		)
+
+func _on_parallax_speed_changed(value: float, layer: int) -> void:
+	parallax_data[layer]["speed"] = value
+	parallax_data[layer]["lbl_speed"].text = "Velocidad: %.2f" % value
+
+func _process_parallax_image(buffer: PackedByteArray, layer: int) -> void:
+	var img = Image.new()
+	if img.load_png_from_buffer(buffer) != OK:
+		if img.load_jpg_from_buffer(buffer) != OK:
+			return
+	_apply_parallax_image(img, layer)
+
+func _apply_parallax_image(img: Image, layer: int) -> void:
+	parallax_data[layer]["img"] = img
+	var tex = ImageTexture.create_from_image(img)
+	parallax_data[layer]["preview"].texture = tex
 
 func _on_btn_flip_pressed(anim: String) -> void:
 	var data = anims_data[anim]
@@ -172,9 +231,18 @@ func _on_btn_test_pressed() -> void:
 				"fps": anims_data[anim]["fps"],
 				"frames": anims_data[anim]["frames"]
 			}
-			
+	
+	# Build parallax pack (only layers with an image loaded)
+	var parallax_pack = {}
+	for i in parallax_data.keys():
+		if parallax_data[i]["img"] != null:
+			parallax_pack[i] = {
+				"texture": ImageTexture.create_from_image(parallax_data[i]["img"]),
+				"speed": parallax_data[i]["speed"]
+			}
+
 	# If nothing loaded, level handles it or uses defaults
-	level.setup(anim_pack)
+	level.setup(anim_pack, parallax_pack)
 	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
@@ -203,6 +271,12 @@ func _open_web_file_picker() -> void:
 
 func _on_file_received(args: Array) -> void:
 	var buffer := JavaScriptBridge.js_buffer_to_packed_byte_array(args[0])
+
+	if _upload_mode == "parallax":
+		_upload_mode = "anim"
+		_process_parallax_image(buffer, _current_parallax_layer)
+		return
+
 	var img := Image.new()
 	var err := img.load_png_from_buffer(buffer)
 	if err != OK:
@@ -315,6 +389,14 @@ func _on_btn_export_pressed() -> void:
 		var d = anims_data[anim]
 		if d["img"] != null:
 			config[anim] = { "fps": d["fps"], "frames": d["frames"], "size": d["size"] }
+
+	# Add parallax config
+	var px_config = {}
+	for i in parallax_data.keys():
+		if parallax_data[i]["img"] != null:
+			px_config[str(i)] = { "speed": parallax_data[i]["speed"] }
+	if not px_config.is_empty():
+		config["parallax"] = px_config
 	
 	if config.is_empty():
 		push_warning("ZIP export: no hay spritesheets cargados.")
@@ -334,6 +416,14 @@ func _on_btn_export_pressed() -> void:
 		if d["img"] != null:
 			var png_bytes: PackedByteArray = d["img"].save_png_to_buffer()
 			zipper.start_file(anim + ".png")
+			zipper.write_file(png_bytes)
+			zipper.close_file()
+
+	# Add parallax PNGs
+	for i in parallax_data.keys():
+		if parallax_data[i]["img"] != null:
+			var png_bytes: PackedByteArray = parallax_data[i]["img"].save_png_to_buffer()
+			zipper.start_file("parallax_%d.png" % i)
 			zipper.write_file(png_bytes)
 			zipper.close_file()
 
@@ -419,6 +509,8 @@ func _on_zip_received(args: Array) -> void:
 	
 	# Restore each animation
 	for anim in config.keys():
+		if anim == "parallax":
+			continue
 		if not anims_data.has(anim):
 			continue
 		var cfg = config[anim]
@@ -433,5 +525,21 @@ func _on_zip_received(args: Array) -> void:
 			anims_data[anim]["fps"] = fps_val
 			anims_data[anim]["slider_fps"].value = fps_val
 			anims_data[anim]["lbl_fps"].text = "FPS: %d" % int(fps_val)
+
+	# Restore parallax layers
+	if config.has("parallax"):
+		var px = config["parallax"]
+		for key in px.keys():
+			var i = int(key)
+			if not parallax_data.has(i): continue
+			var png_bytes := reader.read_file("parallax_%d.png" % i)
+			if png_bytes.is_empty(): continue
+			var img := Image.new()
+			if img.load_png_from_buffer(png_bytes) == OK:
+				_apply_parallax_image(img, i)
+				var spd: float = float(px[key]["speed"])
+				parallax_data[i]["speed"] = spd
+				parallax_data[i]["slider"].value = spd
+				parallax_data[i]["lbl_speed"].text = "Velocidad: %.2f" % spd
 	
 	reader.close()
