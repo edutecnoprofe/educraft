@@ -13,11 +13,14 @@ var _current_upload_anim = "Idle"
 # ── Parallax ──────────────────────────────────────────────────
 var _upload_mode = "anim"  # "anim" | "parallax"
 var _current_parallax_layer = 1
-var parallax_data = {
-	1: { "img": null, "speed": 0.10 },
-	2: { "img": null, "speed": 0.10 },
-	3: { "img": null, "speed": 0.10 },
-}
+var parallax_data = {}
+var _parallax_counter = 0
+
+@onready var layers_list = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList
+@onready var layer_template = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate
+@onready var btn_add_layer = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/BtnAddLayer
+@onready var preview_root = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/RightCol/ParallaxPreview/PreviewRoot
+
 
 var anims_data = {
 	"Idle": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
@@ -130,18 +133,10 @@ func _ready() -> void:
 	btn_import.focus_mode = Control.FOCUS_NONE
 
 	# ── Parallax tab nodes ────────────────────────────────────
-	var fondo_base = "MarginContainer/VBox/TabContainer/Fondo/"
-	for i in [1, 2, 3]:
-		var btn_up = get_node(fondo_base + "LayerRow%d/BtnUploadLayer%d" % [i, i])
-		btn_up.focus_mode = Control.FOCUS_NONE
-		btn_up.pressed.connect(_on_btn_parallax_upload.bind(i))
-		var slider = get_node(fondo_base + "LayerRow%d/VBoxSlider%d/SliderSpeedLayer%d" % [i, i, i])
-		slider.focus_mode = Control.FOCUS_NONE
-		slider.value_changed.connect(_on_parallax_speed_changed.bind(i))
-		parallax_data[i]["btn"] = btn_up
-		parallax_data[i]["slider"] = slider
-		parallax_data[i]["lbl_speed"] = get_node(fondo_base + "LayerRow%d/VBoxSlider%d/LblSpeedLayer%d" % [i, i, i])
-		parallax_data[i]["preview"] = get_node(fondo_base + "LayerRow%d/PanelPreviewLayer%d/PreviewLayer%d" % [i, i, i])
+	btn_add_layer.pressed.connect(_add_parallax_layer)
+	layer_template.visible = false
+	_add_parallax_layer() # Por defecto una capa
+
 
 	if OS.has_feature("web"):
 		_js_callback = JavaScriptBridge.create_callback(_on_file_received)
@@ -167,13 +162,70 @@ func _on_btn_upload_pressed(anim: String) -> void:
 	else:
 		_load_editor_test(anim)
 
+func _add_parallax_layer() -> void:
+	_parallax_counter += 1
+	var id = _parallax_counter
+	var row = layer_template.duplicate()
+	row.visible = true
+	layers_list.add_child(row)
+	
+	var btn_up: Button = row.get_node("BtnUploadLayer")
+	btn_up.text = "📂 Capa " + str(id)
+	btn_up.pressed.connect(_on_btn_parallax_upload.bind(id))
+	
+	var slider: HSlider = row.get_node("VBoxSlider/SliderDistanceLayer")
+	slider.value = 0.5
+	slider.value_changed.connect(_on_parallax_dist_changed.bind(id))
+	
+	var lbl_dist: Label = row.get_node("VBoxSlider/LblDistanceLayer")
+	lbl_dist.text = "Distancia: 0.50"
+	
+	var slider_off: VSlider = row.get_node("VBoxOffset/SliderOffsetLayer")
+	slider_off.value = 0.0
+	slider_off.value_changed.connect(_on_parallax_offset_changed.bind(id))
+	
+	var preview_tex: TextureRect = row.get_node("PanelPreviewLayer/PreviewLayer")
+	var btn_rm: Button = row.get_node("BtnRemoveLayer")
+	btn_rm.pressed.connect(_remove_parallax_layer.bind(id))
+	
+	# Create scrolling preview inside the PreviewRoot
+	var scroll_preview1 = TextureRect.new()
+	scroll_preview1.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scroll_preview1.stretch_mode = TextureRect.STRETCH_TILE
+	preview_root.add_child(scroll_preview1)
+	
+	parallax_data[id] = {
+		"distance": 0.5,
+		"y_offset": 0.0,
+		"img": null,
+		"row": row,
+		"slider": slider,
+		"lbl_dist": lbl_dist,
+		"preview": preview_tex,
+		"scroll_rect": scroll_preview1
+	}
+	_update_scroll_preview_order()
+
+func _remove_parallax_layer(id: int) -> void:
+	var d = parallax_data[id]
+	d["row"].queue_free()
+	d["scroll_rect"].queue_free()
+	parallax_data.erase(id)
+
+func _update_scroll_preview_order() -> void:
+	# Ordena los hijos en preview_root basado en distance (mayor distancia = fondo = primer hijo)
+	var keys = parallax_data.keys()
+	keys.sort_custom(func(a, b): return parallax_data[a]["distance"] > parallax_data[b]["distance"])
+	for i in range(keys.size()):
+		var id = keys[i]
+		parallax_data[id]["scroll_rect"].move_to_front()
+
 func _on_btn_parallax_upload(layer: int) -> void:
 	_upload_mode = "parallax"
 	_current_parallax_layer = layer
 	if OS.has_feature("web"):
 		_open_web_file_picker()
 	else:
-		# En el editor, abre el FileDialog nativo
 		var fd = FileDialog.new()
 		fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 		fd.filters = ["*.png ; PNG", "*.jpg ; JPG", "*.jpeg ; JPEG"]
@@ -186,9 +238,13 @@ func _on_btn_parallax_upload(layer: int) -> void:
 			fd.queue_free()
 		)
 
-func _on_parallax_speed_changed(value: float, layer: int) -> void:
-	parallax_data[layer]["speed"] = value
-	parallax_data[layer]["lbl_speed"].text = "Velocidad: %.2f" % value
+func _on_parallax_dist_changed(value: float, layer: int) -> void:
+	parallax_data[layer]["distance"] = value
+	parallax_data[layer]["lbl_dist"].text = "Distancia: %.2f" % value
+	_update_scroll_preview_order()
+
+func _on_parallax_offset_changed(value: float, layer: int) -> void:
+	parallax_data[layer]["y_offset"] = value
 
 func _process_parallax_image(buffer: PackedByteArray, layer: int) -> void:
 	var img = Image.new()
@@ -198,9 +254,12 @@ func _process_parallax_image(buffer: PackedByteArray, layer: int) -> void:
 	_apply_parallax_image(img, layer)
 
 func _apply_parallax_image(img: Image, layer: int) -> void:
+	if not parallax_data.has(layer): return
 	parallax_data[layer]["img"] = img
 	var tex = ImageTexture.create_from_image(img)
 	parallax_data[layer]["preview"].texture = tex
+	parallax_data[layer]["scroll_rect"].texture = tex
+
 
 func _on_btn_flip_pressed(anim: String) -> void:
 	var data = anims_data[anim]
@@ -238,7 +297,8 @@ func _on_btn_test_pressed() -> void:
 		if parallax_data[i]["img"] != null:
 			parallax_pack[i] = {
 				"texture": ImageTexture.create_from_image(parallax_data[i]["img"]),
-				"speed": parallax_data[i]["speed"]
+				"speed": 1.0 - parallax_data[i]["distance"],
+				"y_offset": parallax_data[i]["y_offset"]
 			}
 
 	# If nothing loaded, level handles it or uses defaults
@@ -353,6 +413,37 @@ func _process(delta: float) -> void:
 			data["lbl_current"].text = "Actual: %d/%d" % [data["current"] + 1, data["frames"]]
 			_update_highlight(anim)
 
+	# Scroll Parallax Preview
+	if MarginContainer and parallax_data.size() > 0:
+		var preview_w = preview_root.size.x
+		var preview_h = preview_root.size.y
+		for key in parallax_data.keys():
+			var d = parallax_data[key]
+			if d.has("scroll_rect") and d["scroll_rect"] != null and is_instance_valid(d["scroll_rect"]):
+				var speed = 1.0 - d["distance"]
+				var move_px = speed * 100.0 * delta
+				var r: TextureRect = d["scroll_rect"]
+				if r.texture:
+					var tw = float(r.texture.get_width())
+					var th = float(r.texture.get_height())
+					if tw > 0 and th > 0:
+						var preview_scale = preview_h / th
+						var sw = tw * preview_scale
+						
+						# Set unscaled internal size large enough to tile seamlessly
+						r.size = Vector2((preview_w / preview_scale) + tw, th)
+						r.scale = Vector2(preview_scale, preview_scale)
+						
+						var current_x = r.position.x
+						current_x -= move_px
+						if current_x <= -sw:
+							current_x += sw
+						
+						r.position.x = current_x
+						
+						# Mapear los +-500 píxeles de offset del nivel inversamente al UI
+						r.position.y = -d.get("y_offset", 0.0) * (preview_h / 648.0)
+
 func _update_highlight(anim: String) -> void:
 	var data = anims_data[anim]
 	if data["texture_sheet"].texture == null or data["size"] == 0:
@@ -394,7 +485,10 @@ func _on_btn_export_pressed() -> void:
 	var px_config = {}
 	for i in parallax_data.keys():
 		if parallax_data[i]["img"] != null:
-			px_config[str(i)] = { "speed": parallax_data[i]["speed"] }
+			px_config[str(i)] = {
+				"distance": parallax_data[i]["distance"],
+				"y_offset": parallax_data[i]["y_offset"]
+			}
 	if not px_config.is_empty():
 		config["parallax"] = px_config
 	
@@ -531,15 +625,32 @@ func _on_zip_received(args: Array) -> void:
 		var px = config["parallax"]
 		for key in px.keys():
 			var i = int(key)
-			if not parallax_data.has(i): continue
 			var png_bytes := reader.read_file("parallax_%d.png" % i)
 			if png_bytes.is_empty(): continue
 			var img := Image.new()
 			if img.load_png_from_buffer(png_bytes) == OK:
-				_apply_parallax_image(img, i)
-				var spd: float = float(px[key]["speed"])
-				parallax_data[i]["speed"] = spd
-				parallax_data[i]["slider"].value = spd
-				parallax_data[i]["lbl_speed"].text = "Velocidad: %.2f" % spd
+				_add_parallax_layer()
+				var new_id = _parallax_counter
+				_apply_parallax_image(img, new_id)
+				var dist: float
+				if px[key].has("distance"):
+					dist = float(px[key]["distance"])
+				elif px[key].has("speed"):
+					dist = 1.0 - float(px[key]["speed"]) # Retrocompatibilidad
+				else:
+					dist = 0.5
+				parallax_data[new_id]["distance"] = dist
+				parallax_data[new_id]["slider"].value = dist
+				parallax_data[new_id]["lbl_dist"].text = "Distancia: %.2f" % dist
+				
+				var y_off: float = 0.0
+				if px[key].has("y_offset"):
+					y_off = float(px[key]["y_offset"])
+				parallax_data[new_id]["y_offset"] = y_off
+				var slider_off = parallax_data[new_id]["row"].get_node("VBoxOffset/SliderOffsetLayer")
+				slider_off.value = y_off
+				if parallax_data[new_id]["scroll_rect"]:
+					parallax_data[new_id]["scroll_rect"].position.y = y_off
+		_update_scroll_preview_order()
 	
 	reader.close()

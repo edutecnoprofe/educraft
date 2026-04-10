@@ -38,6 +38,20 @@ func _ready():
 	
 	_player_start_pos = player.global_position
 	_replace_placeholders()
+	
+	if get_node_or_null("CanvasLayer"):
+		var btn_zoom = Button.new()
+		btn_zoom.text = "🔍 Zoom 0.2x (Zoom Out)"
+		btn_zoom.position = Vector2(160, 20)
+		btn_zoom.pressed.connect(func():
+			var cam = get_viewport().get_camera_2d()
+			if cam:
+				if cam.zoom.x < 1.0:
+					cam.zoom = Vector2(4.0, 4.0) # Zoom típico pixel-art
+				else:
+					cam.zoom = Vector2(0.2, 0.2) # Zoom super lejano
+		)
+		get_node("CanvasLayer").add_child(btn_zoom)
 
 func _create_ui():
 	var canvas = $CanvasLayer
@@ -141,29 +155,57 @@ func get_random_fruit_spawn(player_world_pos: Vector2) -> Vector2:
 			best = z
 	return best
 
+
 func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}):
 	_anim_pack = anim_pack
 	_parallax_pack = parallax_pack
 
 func _setup_parallax() -> void:
+	var vp_size = get_viewport_rect().size
+	if has_node("ParallaxBackground"):
+		get_node("ParallaxBackground").queue_free()
+		
 	if _parallax_pack.is_empty():
 		return
-	var pb := ParallaxBackground.new()
-	add_child(pb)
-	move_child(pb, 0)  # behind everything
-	for i in _parallax_pack.keys():
-		var d = _parallax_pack[i]
+
+	var layer_keys = _parallax_pack.keys()
+	layer_keys.sort_custom(func(a, b): return _parallax_pack[a]["speed"] < _parallax_pack[b]["speed"])
+	
+	for z in range(layer_keys.size()):
+		var key = layer_keys[z]
+		var d = _parallax_pack[key]
 		var tex: ImageTexture = d["texture"]
-		var pl := ParallaxLayer.new()
-		pl.motion_scale = Vector2(d["speed"], 0.2)
-		pl.motion_mirroring = Vector2(tex.get_width(), 0)
-		var tr := TextureRect.new()
-		tr.texture = tex
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_TILE
-		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		pl.add_child(tr)
-		pb.add_child(pl)
+		var tw = float(tex.get_width())
+		var th = float(tex.get_height())
+		
+		var p2d := Parallax2D.new()
+		# Fijar el ratio de scroll a 1.0 en el eje Y hace que el nodo se desplace *con* la cámara exactamente a la misma velocidad, haciendo el fondo visualmente estático en altura.
+		p2d.scroll_scale = Vector2(d["speed"], 1.0)
+		
+		# Ajustar el escalado (aleja 2x los fondos como solicitado)
+		var scale_factor = (vp_size.y / th) * 0.5
+		var scaled_w = tw * scale_factor
+		
+		# Repetir la textura perfectamente basándose en su nueva anchura escalada
+		p2d.repeat_size = Vector2(scaled_w, 0)
+		p2d.repeat_times = 4
+		p2d.z_index = -100 + z
+		p2d.scroll_offset = Vector2.ZERO
+		
+		var y_off = 0.0
+		if d.has("y_offset"):
+			y_off = float(d["y_offset"])
+		
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.centered = false
+		s.scale = Vector2(scale_factor, scale_factor)
+		# Colocar el sprite nativo en el centro de origen X de la cámara (para evitar empujes asimétricos al repetir), y bajarlo un 50% para centrar su propia altura, más el Y_off
+		s.position = Vector2(0.0, -(th * scale_factor) / 2.0 + y_off)
+		
+		p2d.add_child(s)
+		add_child(p2d)
+		move_child(p2d, 0)
 
 # ── TileSet creation ─────────────────────────────────────────────────────────
 func _build_tileset():

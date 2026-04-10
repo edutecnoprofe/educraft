@@ -673,28 +673,48 @@ text = "🌄 Capas de Fondo Parallax"
 layout_mode = 2
 theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 12
-text = "Slider a la derecha = capa más cercana (se mueve más rápido). Slider a la izquierda = fondo lejano (lento)."
+text = "Distancia: 0.0 (Cerca) a 1.0 (Lejos)."
 autowrap_mode = 3
 
-[node name="LayerRow1" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo"]
+[node name="HSplitContainer" type="HSplitContainer" parent="MarginContainer/VBox/TabContainer/Fondo"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LeftCol" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+theme_override_constants/separation = 12
+
+[node name="ScrollLayers" type="ScrollContainer" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LayersList" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="LayerRowTemplate" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList"]
+visible = false
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BtnUploadLayer1" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1"]
-custom_minimum_size = Vector2(140, 40)
+[node name="BtnUploadLayer" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate"]
+custom_minimum_size = Vector2(100, 40)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_fonts/font = ExtResource("2_font_bold")
 theme_override_font_sizes/font_size = 13
-text = "📂 Capa 1"
+text = "📂 Capa"
 
-[node name="PanelPreviewLayer1" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1"]
-custom_minimum_size = Vector2(160, 100)
+[node name="PanelPreviewLayer" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate"]
+custom_minimum_size = Vector2(120, 100)
 layout_mode = 2
 clip_contents = true
 
-[node name="PreviewLayer1" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1/PanelPreviewLayer1"]
+[node name="PreviewLayer" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate/PanelPreviewLayer"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -704,118 +724,90 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="VBoxSlider1" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1"]
+[node name="VBoxSlider" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_constants/separation = 4
 
-[node name="LblSpeedLayer1" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1/VBoxSlider1"]
+[node name="LblDistanceLayer" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate/VBoxSlider"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("3_font_reg")
 theme_override_font_sizes/font_size = 13
-text = "Velocidad: 0.10"
+text = "Distancia: 0.10"
 
-[node name="SliderSpeedLayer1" type="HSlider" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow1/VBoxSlider1"]
+[node name="SliderDistanceLayer" type="HSlider" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate/VBoxSlider"]
 layout_mode = 2
 size_flags_horizontal = 3
-min_value = 0.01
+min_value = 0.0
 max_value = 1.0
 step = 0.01
 value = 0.1
 
-[node name="LayerRow2" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo"]
-custom_minimum_size = Vector2(0, 120)
+[node name="VBoxOffset" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_vertical = 3
+theme_override_constants/separation = 2
 
-[node name="BtnUploadLayer2" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2"]
-custom_minimum_size = Vector2(140, 40)
+[node name="LblOffsetLayer" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate/VBoxOffset"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font_reg")
+theme_override_font_sizes/font_size = 11
+text = "Offset Y"
+
+[node name="SliderOffsetLayer" type="VSlider" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate/VBoxOffset"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 3
+min_value = -500.0
+max_value = 500.0
+step = 1.0
+value = 0.0
+
+[node name="BtnRemoveLayer" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate"]
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.8, 0.2, 0.2, 1)
 theme_override_fonts/font = ExtResource("2_font_bold")
-theme_override_font_sizes/font_size = 13
-text = "📂 Capa 2"
+text = "X"
 
-[node name="PanelPreviewLayer2" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2"]
-custom_minimum_size = Vector2(160, 100)
+[node name="BtnAddLayer" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+text = "➕ Añadir Capa"
+
+[node name="RightCol" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.8
+theme_override_constants/separation = 12
+
+[node name="PreviewTitle" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/RightCol"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font_bold")
+theme_override_font_sizes/font_size = 14
+text = "Previsualización (Scroll Automático)"
+
+[node name="ParallaxPreview" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
 clip_contents = true
 
-[node name="PreviewLayer2" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2/PanelPreviewLayer2"]
+[node name="PreviewBG" type="ColorRect" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/RightCol/ParallaxPreview"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-expand_mode = 1
-stretch_mode = 5
+color = Color(0.533333, 0.533333, 0.533333, 1)
 
-[node name="VBoxSlider2" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_constants/separation = 4
-
-[node name="LblSpeedLayer2" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2/VBoxSlider2"]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("3_font_reg")
-theme_override_font_sizes/font_size = 13
-text = "Velocidad: 0.10"
-
-[node name="SliderSpeedLayer2" type="HSlider" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow2/VBoxSlider2"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 0.01
-max_value = 1.0
-step = 0.01
-value = 0.1
-
-[node name="LayerRow3" type="HBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo"]
-custom_minimum_size = Vector2(0, 120)
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="BtnUploadLayer3" type="Button" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3"]
-custom_minimum_size = Vector2(140, 40)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_fonts/font = ExtResource("2_font_bold")
-theme_override_font_sizes/font_size = 13
-text = "📂 Capa 3"
-
-[node name="PanelPreviewLayer3" type="Panel" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3"]
-custom_minimum_size = Vector2(160, 100)
-layout_mode = 2
-clip_contents = true
-
-[node name="PreviewLayer3" type="TextureRect" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3/PanelPreviewLayer3"]
+[node name="PreviewRoot" type="Control" parent="MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/RightCol/ParallaxPreview"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="VBoxSlider3" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_constants/separation = 4
-
-[node name="LblSpeedLayer3" type="Label" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3/VBoxSlider3"]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("3_font_reg")
-theme_override_font_sizes/font_size = 13
-text = "Velocidad: 0.10"
-
-[node name="SliderSpeedLayer3" type="HSlider" parent="MarginContainer/VBox/TabContainer/Fondo/LayerRow3/VBoxSlider3"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 0.01
-max_value = 1.0
-step = 0.01
-value = 0.1
