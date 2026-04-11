@@ -11,16 +11,60 @@ var _js_zip_callback = null
 var _current_upload_anim = "Idle"
 
 # ── Parallax ──────────────────────────────────────────────────
-var _upload_mode = "anim"  # "anim" | "parallax"
+var _upload_mode = "anim"  # "anim" | "parallax" | "platform"
 var _current_parallax_layer = 1
 var parallax_data = {}
 var _parallax_counter = 0
+var parallax_color_top: Color = Color(0,0,0,0)
+var parallax_color_bot: Color = Color(0,0,0,0)
+
+# ── Plataformas ───────────────────────────────────────────────
+var platform_img: Image = null
+var platform_tex: ImageTexture = null
+var platform_grid: Dictionary = {}
+var platform_grid_size := Vector2i(50, 30)
+var platform_spawn := Vector2i(10, 10)
+var platform_cell_px := 16
+
+# ── Objetos (Frutas) ──────────────────────────────────────────
+var fruits_data = {}
+var fruits_map = {}
+var fruits_counter = 0
+var paint_mode = "spawn" # "spawn" o id en string de la fruta
+var _current_fruit_layer = ""
+
+# Atlas coords base-0 (0..2) para el tileset custom 3x3
+const P_TL = Vector2i(0, 0)
+const P_T  = Vector2i(1, 0)
+const P_TR = Vector2i(2, 0)
+const P_L  = Vector2i(0, 1)
+const P_C  = Vector2i(1, 1)
+const P_R  = Vector2i(2, 1)
+const P_BL = Vector2i(0, 2)
+const P_B  = Vector2i(1, 2)
+const P_BR = Vector2i(2, 2)
 
 @onready var layers_list = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList
 @onready var layer_template = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/ScrollLayers/LayersList/LayerRowTemplate
 @onready var btn_add_layer = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/LeftCol/BtnAddLayer
 @onready var preview_root = $MarginContainer/VBox/TabContainer/Fondo/HSplitContainer/RightCol/ParallaxPreview/PreviewRoot
 
+@onready var btn_upload_platform = $MarginContainer/VBox/TabContainer/Plataformas/TopBarPlataformas/BtnUploadPlatform
+@onready var btn_clear_platform = $MarginContainer/VBox/TabContainer/Plataformas/TopBarPlataformas/BtnClearMap
+@onready var tex_platform_tileset = $MarginContainer/VBox/TabContainer/Plataformas/HSplitPlataformas/PanelTileset/PanelTex/TexTileset
+@onready var map_canvas = $MarginContainer/VBox/TabContainer/Plataformas/HSplitPlataformas/PanelEditor/ScrollEditor/MapCanvas
+
+
+@onready var btn_expand_left = $MarginContainer/VBox/TabContainer/Plataformas/HSplitPlataformas/PanelEditor/HBoxControls/BtnExpandLeft
+@onready var btn_expand_right = $MarginContainer/VBox/TabContainer/Plataformas/HSplitPlataformas/PanelEditor/HBoxControls/BtnExpandRight
+
+# ── Nodos de Objetos ──────────────────────────────────────────
+@onready var map_canvas_frutas = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/PanelEditor/ScrollEditorFrutas/MapCanvasFrutas
+@onready var vbox_fruits = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/LeftCol/ScrollFruits/VBoxFruits
+@onready var fruit_row_template = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/LeftCol/ScrollFruits/VBoxFruits/FruitRowTemplate
+@onready var btn_add_fruit = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/LeftCol/TopBarObjetos/BtnAddFruit
+@onready var btn_clear_fruits = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/LeftCol/TopBarObjetos/BtnClearFruits
+@onready var btn_spawn_tool = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/LeftCol/ScrollFruits/VBoxFruits/BtnSpawnTool
 
 var anims_data = {
 	"Idle": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
@@ -134,9 +178,104 @@ func _ready() -> void:
 
 	# ── Parallax tab nodes ────────────────────────────────────
 	btn_add_layer.pressed.connect(_add_parallax_layer)
+	
+	var lbl_top = Label.new()
+	lbl_top.text = "Cielo:"
+	btn_add_layer.get_parent().add_child(lbl_top)
+	var cp_top = ColorPickerButton.new()
+	cp_top.custom_minimum_size = Vector2(24, 24)
+	cp_top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cp_top.color = parallax_color_top
+	var p_top = cp_top.get_picker()
+	p_top.color_modes_visible = false
+	p_top.sliders_visible = false
+	p_top.hex_visible = false
+	p_top.presets_visible = false
+	cp_top.tooltip_text = "Color del relleno superior. Transparente (A=0) = automático."
+	cp_top.color_changed.connect(func(c): parallax_color_top = c)
+	btn_add_layer.get_parent().add_child(cp_top)
+	
+	var lbl_bot = Label.new()
+	lbl_bot.text = "Suelo:"
+	btn_add_layer.get_parent().add_child(lbl_bot)
+	var cp_bot = ColorPickerButton.new()
+	cp_bot.custom_minimum_size = Vector2(24, 24)
+	cp_bot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cp_bot.color = parallax_color_bot
+	var p_bot = cp_bot.get_picker()
+	p_bot.color_modes_visible = false
+	p_bot.sliders_visible = false
+	p_bot.hex_visible = false
+	p_bot.presets_visible = false
+	cp_bot.tooltip_text = "Color del relleno inferior. Transparente (A=0) = automático."
+	cp_bot.color_changed.connect(func(c): parallax_color_bot = c)
+	btn_add_layer.get_parent().add_child(cp_bot)
+
 	layer_template.visible = false
 	_add_parallax_layer() # Por defecto una capa
 
+	# ── Plataformas tab nodes ─────────────────────────────────
+	btn_upload_platform.pressed.connect(func():
+		_upload_mode = "platform"
+		if OS.has_feature("web"):
+			_open_web_file_picker()
+		else:
+			var fd = FileDialog.new()
+			fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+			fd.filters = ["*.png ; PNG", "*.jpg ; JPG", "*.jpeg ; JPEG"]
+			add_child(fd)
+			fd.popup_centered(Vector2(800, 600))
+			fd.file_selected.connect(func(path: String):
+				var img = Image.load_from_file(path)
+				if img:
+					_process_platform_image(img)
+				fd.queue_free()
+			)
+	)
+	btn_clear_platform.pressed.connect(func():
+		platform_grid.clear()
+		map_canvas.queue_redraw()
+	)
+	map_canvas.gui_input.connect(_on_map_gui_input)
+	map_canvas.draw.connect(_on_map_draw)
+	map_canvas.custom_minimum_size = Vector2(platform_grid_size.x * platform_cell_px, platform_grid_size.y * platform_cell_px)
+	
+
+	btn_expand_right.pressed.connect(func(): platform_grid_size.x += 10; _update_canvas_size())
+	btn_expand_left.pressed.connect(func(): 
+		platform_grid_size.x += 10
+		var n_grid = {}
+		for k in platform_grid.keys():
+			var parts = k.split(",")
+			n_grid["%d,%d" % [int(parts[0]) + 10, int(parts[1])]] = true
+		platform_grid = n_grid
+		platform_spawn.x += 10
+		_update_canvas_size()
+	)
+
+
+	# ── Objetos tab nodes ─────────────────────────────────────
+	fruit_row_template.visible = false
+	btn_add_fruit.text = "➕ Añadir Objeto"
+	btn_add_fruit.pressed.connect(_add_fruit_and_pick)
+	btn_clear_fruits.pressed.connect(func():
+		fruits_map.clear()
+		map_canvas_frutas.queue_redraw()
+	)
+	
+	btn_spawn_tool.pressed.connect(func():
+		if btn_spawn_tool.button_pressed:
+			paint_mode = "spawn"
+			_unpress_all_fruit_buttons()
+			_highlight_active_tool()
+		else:
+			btn_spawn_tool.button_pressed = true
+	)
+	_highlight_active_tool() # Highlight inicial
+	
+	map_canvas_frutas.gui_input.connect(_on_map_frutas_gui_input)
+	map_canvas_frutas.draw.connect(_on_map_frutas_draw)
+	map_canvas_frutas.custom_minimum_size = Vector2(platform_grid_size.x * platform_cell_px, platform_grid_size.y * platform_cell_px)
 
 	if OS.has_feature("web"):
 		_js_callback = JavaScriptBridge.create_callback(_on_file_received)
@@ -300,9 +439,48 @@ func _on_btn_test_pressed() -> void:
 				"speed": 1.0 - parallax_data[i]["distance"],
 				"y_offset": parallax_data[i]["y_offset"]
 			}
+			
+	# Añadimos config global dentro del dict del parallax bajo una clave string (las num son las capas)
+	parallax_pack["_global_colors"] = {
+		"top": parallax_color_top,
+		"bot": parallax_color_bot
+	}
+
+	# Build platform pack
+	var p_pack = {}
+	if platform_img != null:
+		var grid_converted = {}
+		for k in platform_grid.keys():
+			var parts = k.split(",")
+			grid_converted[k] = _get_autotile(int(parts[0]), int(parts[1]))
+		var real_ts: int = platform_img.get_width() / 3
+		p_pack = {
+			"texture": platform_img,
+			"grid": grid_converted,
+			"spawn": platform_spawn,
+			"floor_y": platform_grid_size.y - 2,
+			"tile_size": real_ts,      # Tamaño real del atlas (para TileSet)
+			"display_px": 19           # Tamaño visual en juego ~20% mayor que 16px
+		}
+	elif platform_spawn != Vector2i(10, 10):
+		# even if no texture, could have a custom spawn
+		p_pack["spawn"] = platform_spawn
+		
+	# Build fruits pack
+	var f_pack = {
+		"data": {},
+		"grid": fruits_map.duplicate()
+	}
+	for i in fruits_data.keys():
+		if fruits_data[i]["img"] != null:
+			f_pack["data"][str(i)] = {
+				"texture": fruits_data[i]["tex"],
+				"points": fruits_data[i]["points"],
+				"is_hazard": fruits_data[i].get("is_hazard", false)
+			}
 
 	# If nothing loaded, level handles it or uses defaults
-	level.setup(anim_pack, parallax_pack)
+	level.setup(anim_pack, parallax_pack, p_pack, f_pack)
 	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
@@ -336,6 +514,25 @@ func _on_file_received(args: Array) -> void:
 		_upload_mode = "anim"
 		_process_parallax_image(buffer, _current_parallax_layer)
 		return
+	elif _upload_mode == "platform":
+		_upload_mode = "anim"
+		var pimg := Image.new()
+		if pimg.load_png_from_buffer(buffer) == OK or pimg.load_jpg_from_buffer(buffer) == OK:
+			_process_platform_image(pimg)
+		return
+	elif _upload_mode.begins_with("fruit_"):
+		var fid = _upload_mode.split("_")[1]
+		_upload_mode = "anim"
+		var fimg := Image.new()
+		if fimg.load_png_from_buffer(buffer) == OK or fimg.load_jpg_from_buffer(buffer) == OK:
+			_process_fruit_image(fimg, fid)
+			# Auto-seleccionar el objeto recién cargado
+			paint_mode = fid
+			_unpress_all_fruit_buttons()
+			if fruits_data.has(fid):
+				fruits_data[fid]["row"].get_node("BtnSelectFruit").button_pressed = true
+			_highlight_active_tool()
+		return
 
 	var img := Image.new()
 	var err := img.load_png_from_buffer(buffer)
@@ -346,6 +543,313 @@ func _on_file_received(args: Array) -> void:
 		_process_image(img, _current_upload_anim)
 	else:
 		_show_advice(_current_upload_anim, "❌ No se pudo cargar la imagen. Asegúrate de que es un PNG o JPG válido.")
+
+func _update_canvas_size():
+	map_canvas.custom_minimum_size = Vector2(platform_grid_size.x * platform_cell_px, platform_grid_size.y * platform_cell_px)
+	map_canvas_frutas.custom_minimum_size = Vector2(platform_grid_size.x * platform_cell_px, platform_grid_size.y * platform_cell_px)
+	map_canvas.queue_redraw()
+	map_canvas_frutas.queue_redraw()
+
+func _process_platform_image(img: Image) -> void:
+	if img.get_width() != img.get_height():
+		push_warning("Aviso: La imagen de plataforma debe ser cuadrada.")
+	# NO se redimensiona - se conserva la imagen original para máxima calidad
+	platform_img = img
+	platform_tex = ImageTexture.create_from_image(img)
+	tex_platform_tileset.texture = platform_tex
+	map_canvas.queue_redraw()
+
+func _get_autotile(gx: int, gy: int) -> Vector2i:
+	var l = platform_grid.has("%d,%d" % [gx - 1, gy])
+	var r = platform_grid.has("%d,%d" % [gx + 1, gy])
+	var t = platform_grid.has("%d,%d" % [gx, gy - 1])
+	var b = platform_grid.has("%d,%d" % [gx, gy + 1])
+	
+	if t and b and l and r: return P_C
+	if not t and b and not l and r: return P_TL
+	if not t and b and l and not r: return P_TR
+	if t and not b and not l and r: return P_BL
+	if t and not b and l and not r: return P_BR
+	if not t and b and l and r: return P_T
+	if t and not b and l and r: return P_B
+	if t and b and not l and r: return P_L
+	if t and b and l and not r: return P_R
+	
+	# Default: center top as per instructions 
+	return P_T
+	
+func _on_map_gui_input(event: InputEvent) -> void:
+	# En "Plataformas" ya no se cambia el inicio con I. Solo se pintan plataformas.
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		var mask = Input.get_mouse_button_mask()
+		if mask & MOUSE_BUTTON_MASK_LEFT or mask & MOUSE_BUTTON_MASK_RIGHT:
+			var gx = int(event.position.x / platform_cell_px)
+			var gy = int(event.position.y / platform_cell_px)
+			if gx >= 0 and gx < platform_grid_size.x and gy >= 0 and gy < platform_grid_size.y:
+				var k = "%d,%d" % [gx, gy]
+				if mask & MOUSE_BUTTON_MASK_LEFT:
+					platform_grid[k] = true
+				else:
+					platform_grid.erase(k)
+				map_canvas.queue_redraw()
+				map_canvas_frutas.queue_redraw()
+
+func _on_map_frutas_gui_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_I:
+		var mpos = map_canvas_frutas.get_local_mouse_position()
+		var gx = int(mpos.x / platform_cell_px)
+		var gy = int(mpos.y / platform_cell_px)
+		platform_spawn = Vector2i(gx, gy)
+		map_canvas.queue_redraw()
+		map_canvas_frutas.queue_redraw()
+
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		var mask = Input.get_mouse_button_mask()
+		if mask & MOUSE_BUTTON_MASK_LEFT or mask & MOUSE_BUTTON_MASK_RIGHT:
+			var gx = int(event.position.x / platform_cell_px)
+			var gy = int(event.position.y / platform_cell_px)
+			if gx >= 0 and gx < platform_grid_size.x and gy >= 0 and gy < platform_grid_size.y:
+				var k = "%d,%d" % [gx, gy]
+				if mask & MOUSE_BUTTON_MASK_LEFT:
+					if paint_mode == "spawn":
+						platform_spawn = Vector2i(gx, gy)
+						map_canvas.queue_redraw()
+						map_canvas_frutas.queue_redraw()
+					elif paint_mode != "":
+						fruits_map[k] = paint_mode
+						map_canvas_frutas.queue_redraw()
+				else:
+					# Click derecho borra spawn? No, lo ignoramos o borramos fruta.
+					fruits_map.erase(k)
+					map_canvas_frutas.queue_redraw()
+
+func _on_map_draw() -> void:
+	_draw_map_common(map_canvas, false)
+
+func _on_map_frutas_draw() -> void:
+	_draw_map_common(map_canvas_frutas, true)
+
+func _draw_map_common(c: Control, is_objetos: bool) -> void:
+	c.draw_rect(Rect2(Vector2.ZERO, c.custom_minimum_size), Color(0.1, 0.1, 0.15))
+	
+	var grid_col = Color(1, 1, 1, 0.1)
+	for x in range(platform_grid_size.x + 1):
+		c.draw_line(Vector2(x * platform_cell_px, 0), Vector2(x * platform_cell_px, platform_grid_size.y * platform_cell_px), grid_col)
+	for y in range(platform_grid_size.y + 1):
+		c.draw_line(Vector2(0, y * platform_cell_px), Vector2(platform_grid_size.x * platform_cell_px, y * platform_cell_px), grid_col)
+		
+	var floor_px = (platform_grid_size.y - 2) * platform_cell_px
+	c.draw_line(Vector2(0, floor_px), Vector2(platform_grid_size.x * platform_cell_px, floor_px), Color(1, 0, 0, 0.6), 4.0)
+
+	if platform_tex != null:
+		var part_w = platform_img.get_width() / 3.0
+		var part_h = platform_img.get_height() / 3.0
+		var mod_color = Color(1,1,1, 0.5) if is_objetos else Color.WHITE
+		for k in platform_grid.keys():
+			var parts = k.split(",")
+			var gx = int(parts[0])
+			var gy = int(parts[1])
+			
+			var at = _get_autotile(gx, gy)
+			var dst_rect = Rect2(gx * platform_cell_px, gy * platform_cell_px, platform_cell_px, platform_cell_px)
+			var src_rect = Rect2(at.x * part_w, at.y * part_h, part_w, part_h)
+			c.draw_texture_rect_region(platform_tex, dst_rect, src_rect, mod_color)
+			
+	var sp_pos = Vector2(platform_spawn.x * platform_cell_px + platform_cell_px/2.0, platform_spawn.y * platform_cell_px + platform_cell_px/2.0)
+	c.draw_circle(sp_pos, platform_cell_px/2.0, Color(1.0, 0.5, 0.0, 0.8))
+	var font = ThemeDB.fallback_font
+	var font_size = 12
+	c.draw_string(font, sp_pos - Vector2(18, -18), "INICIO", HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color.WHITE)
+
+	if is_objetos:
+		for k in fruits_map.keys():
+			var f_id = fruits_map[k]
+			if fruits_data.has(f_id):
+				var fdata = fruits_data[f_id]
+				if fdata["textures"].size() > 0:
+					var cur_tex = fdata["textures"][fdata["current"]]
+					var parts = k.split(",")
+					var gx = int(parts[0])
+					var gy = int(parts[1])
+					var dst_rect = Rect2(gx * platform_cell_px, gy * platform_cell_px, platform_cell_px, platform_cell_px)
+					c.draw_texture_rect(cur_tex, dst_rect, false)
+
+# ── Manejo de Frutas ────────────────────────────────────────────────────────
+func _add_fruit() -> String:
+	fruits_counter += 1
+	var id = str(fruits_counter)
+	var row = fruit_row_template.duplicate()
+	row.visible = true
+	vbox_fruits.add_child(row)
+	
+	fruits_data[id] = {
+		"img": null,
+		"tex": null,
+		"textures": [], # For animation
+		"frames": 0,
+		"fps": 8.0,
+		"current": 0,
+		"time_accum": 0.0,
+		"points": 100,
+		"is_hazard": false,
+		"row": row
+	}
+	
+	var btn_up: Button = row.get_node("VBoxInfo/BtnUploadFruit")
+	btn_up.pressed.connect(_on_btn_fruit_upload.bind(id))
+	btn_up.visible = false  # La carga se inicia al añadir, no manualmente
+	
+	var chk: CheckBox = row.get_node("VBoxInfo/CheckHazard")
+	var hbox_pts: Control = row.get_node("VBoxInfo/HBoxPoints")
+	chk.toggled.connect(func(v):
+		fruits_data[id]["is_hazard"] = v
+		hbox_pts.visible = not v
+	)
+	
+	var spin: SpinBox = row.get_node("VBoxInfo/HBoxPoints/SpinPoints")
+	spin.value_changed.connect(func(v): fruits_data[id]["points"] = int(v))
+	
+	var btn_sel: Button = row.get_node("BtnSelectFruit")
+	btn_sel.pressed.connect(func():
+		paint_mode = id
+		_unpress_all_fruit_buttons()
+		btn_sel.button_pressed = true
+		_highlight_active_tool()
+	)
+	
+	var btn_rm: Button = row.get_node("BtnRemoveFruit")
+	btn_rm.pressed.connect(_remove_fruit.bind(id))
+
+	# Añadir margen visual al checkbox para separarlo
+	var chk_ref: CheckBox = row.get_node("VBoxInfo/CheckHazard")
+	chk_ref.add_theme_constant_override("h_separation", 8)
+
+	return id
+
+func _add_fruit_and_pick() -> void:
+	var id = _add_fruit()
+	# Abrir file picker inmediatamente
+	_on_btn_fruit_upload(id)
+
+func _remove_fruit(id: String) -> void:
+	if fruits_data.has(id):
+		fruits_data[id]["row"].queue_free()
+		fruits_data.erase(id)
+	var keys = fruits_map.keys()
+	for k in keys:
+		if fruits_map[k] == id:
+			fruits_map.erase(k)
+	if paint_mode == id:
+		paint_mode = "spawn"
+		btn_spawn_tool.button_pressed = true
+	map_canvas_frutas.queue_redraw()
+	_highlight_active_tool()
+
+func _unpress_all_fruit_buttons() -> void:
+	btn_spawn_tool.button_pressed = false
+	for k in fruits_data.keys():
+		var row = fruits_data[k]["row"]
+		row.get_node("BtnSelectFruit").button_pressed = false
+
+func _highlight_active_tool() -> void:
+	# Estilo activo: borde naranja brillante
+	var active_style = StyleBoxFlat.new()
+	active_style.bg_color = Color("#ff8c00")
+	active_style.corner_radius_top_left = 8
+	active_style.corner_radius_top_right = 8
+	active_style.corner_radius_bottom_left = 8
+	active_style.corner_radius_bottom_right = 8
+	active_style.border_width_left = 3
+	active_style.border_width_right = 3
+	active_style.border_width_top = 3
+	active_style.border_width_bottom = 3
+	active_style.border_color = Color.WHITE
+	active_style.content_margin_left = 6
+	active_style.content_margin_right = 6
+	active_style.content_margin_top = 6
+	active_style.content_margin_bottom = 6
+
+	var normal_style = StyleBoxFlat.new()
+	normal_style.bg_color = Color("#2a2a3a")
+	normal_style.corner_radius_top_left = 8
+	normal_style.corner_radius_top_right = 8
+	normal_style.corner_radius_bottom_left = 8
+	normal_style.corner_radius_bottom_right = 8
+	normal_style.content_margin_left = 6
+	normal_style.content_margin_right = 6
+	normal_style.content_margin_top = 6
+	normal_style.content_margin_bottom = 6
+
+	if paint_mode == "spawn":
+		btn_spawn_tool.add_theme_stylebox_override("normal", active_style)
+		btn_spawn_tool.add_theme_stylebox_override("pressed", active_style)
+	else:
+		btn_spawn_tool.add_theme_stylebox_override("normal", normal_style)
+		btn_spawn_tool.add_theme_stylebox_override("pressed", normal_style)
+
+	for k in fruits_data.keys():
+		var btn_sel: Button = fruits_data[k]["row"].get_node("BtnSelectFruit")
+		if str(paint_mode) == str(k):
+			btn_sel.add_theme_stylebox_override("normal", active_style)
+			btn_sel.add_theme_stylebox_override("pressed", active_style)
+		else:
+			btn_sel.add_theme_stylebox_override("normal", normal_style)
+			btn_sel.add_theme_stylebox_override("pressed", normal_style)
+
+func _on_btn_fruit_upload(id: String) -> void:
+	_upload_mode = "fruit_" + id
+	if OS.has_feature("web"):
+		_open_web_file_picker()
+	else:
+		var fd = FileDialog.new()
+		fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		fd.filters = ["*.png ; PNG", "*.jpg ; JPG", "*.jpeg ; JPEG"]
+		add_child(fd)
+		fd.popup_centered(Vector2(800, 600))
+		fd.file_selected.connect(func(path: String):
+			var img = Image.load_from_file(path)
+			if img:
+				_process_fruit_image(img, id)
+				# Auto-seleccionar el objeto recién cargado
+				paint_mode = id
+				_unpress_all_fruit_buttons()
+				fruits_data[id]["row"].get_node("BtnSelectFruit").button_pressed = true
+				_highlight_active_tool()
+			fd.queue_free()
+		)
+
+func _process_fruit_image(img: Image, id: String) -> void:
+	if not fruits_data.has(id): return
+	fruits_data[id]["img"] = img
+	var tex = ImageTexture.create_from_image(img)
+	fruits_data[id]["tex"] = tex
+	# Calculate frames
+	var w = img.get_width()
+	var h = img.get_height()
+	var f_size = h
+	var num_f = int(w / f_size) if f_size > 0 else 1
+	if num_f == 0:
+		f_size = w
+		num_f = 1
+
+	fruits_data[id]["frames"] = num_f
+	fruits_data[id]["current"] = 0
+	fruits_data[id]["time_accum"] = 0.0
+
+	var arr: Array[ImageTexture] = []
+	for i in range(num_f):
+		var region := Rect2(i * f_size, 0, f_size, f_size)
+		var frame_img := img.get_region(region)
+		arr.append(ImageTexture.create_from_image(frame_img))
+	
+	fruits_data[id]["textures"] = arr
+
+	var trect: TextureRect = fruits_data[id]["row"].get_node("BtnSelectFruit/TexFruit")
+
+	# Create crop for first frame inside the button
+	trect.texture = arr[0]
+	map_canvas_frutas.queue_redraw()
+
 
 func _process_image(img: Image, anim: String) -> void:
 	var data = anims_data[anim]
@@ -412,6 +916,22 @@ func _process(delta: float) -> void:
 			data["anim_frame"].texture = data["textures"][data["current"]]
 			data["lbl_current"].text = "Actual: %d/%d" % [data["current"] + 1, data["frames"]]
 			_update_highlight(anim)
+
+	# Animar frutas en map_canvas_frutas y los botones
+	var redraw_fruits = false
+	for fid in fruits_data.keys():
+		var fdata = fruits_data[fid]
+		if fdata["frames"] > 1:
+			fdata["time_accum"] += delta
+			if fdata["time_accum"] >= 1.0 / fdata["fps"]:
+				fdata["time_accum"] = 0.0
+				fdata["current"] = (fdata["current"] + 1) % fdata["frames"]
+				var trect: TextureRect = fdata["row"].get_node("BtnSelectFruit/TexFruit")
+				trect.texture = fdata["textures"][fdata["current"]]
+				redraw_fruits = true
+	
+	if redraw_fruits:
+		map_canvas_frutas.queue_redraw()
 
 	# Scroll Parallax Preview
 	if MarginContainer and parallax_data.size() > 0:
@@ -489,11 +1009,47 @@ func _on_btn_export_pressed() -> void:
 				"distance": parallax_data[i]["distance"],
 				"y_offset": parallax_data[i]["y_offset"]
 			}
-	if not px_config.is_empty():
-		config["parallax"] = px_config
-	
+	px_config["_global_colors"] = {
+		"top": parallax_color_top.to_html(),
+		"bot": parallax_color_bot.to_html()
+	}
+	config["parallax"] = px_config
+
+	# Add platform config to main config
+	if platform_img != null:
+		config["platform"] = {
+			"spawn_x": platform_spawn.x,
+			"spawn_y": platform_spawn.y,
+			"grid_w": platform_grid_size.x,
+			"grid_h": platform_grid_size.y,
+			"grid": platform_grid.duplicate()
+		}
+	else:
+		# Guardar el spawn aunque no haya tileset de plataformas
+		config["platform"] = {
+			"spawn_x": platform_spawn.x,
+			"spawn_y": platform_spawn.y,
+			"grid_w": platform_grid_size.x,
+			"grid_h": platform_grid_size.y,
+			"grid": platform_grid.duplicate()
+		}
+
+	# Add fruits config
+	var f_config = {}
+	for i in fruits_data.keys():
+		if fruits_data[i]["img"] != null:
+			f_config[str(i)] = {
+				"points": fruits_data[i]["points"],
+				"is_hazard": fruits_data[i].get("is_hazard", false)
+			}
+	if not f_config.is_empty() or not fruits_map.is_empty():
+		config["fruits"] = {
+			"data": f_config,
+			"map": fruits_map.duplicate()
+		}
+
 	if config.is_empty():
-		push_warning("ZIP export: no hay spritesheets cargados.")
+		push_warning("ZIP export: no hay datos cargados.")
 		return
 
 	var json_bytes := JSON.stringify(config, "\t").to_utf8_buffer()
@@ -518,6 +1074,21 @@ func _on_btn_export_pressed() -> void:
 		if parallax_data[i]["img"] != null:
 			var png_bytes: PackedByteArray = parallax_data[i]["img"].save_png_to_buffer()
 			zipper.start_file("parallax_%d.png" % i)
+			zipper.write_file(png_bytes)
+			zipper.close_file()
+
+	# Add platform PNG
+	if platform_img != null:
+		var png_bytes: PackedByteArray = platform_img.save_png_to_buffer()
+		zipper.start_file("platform.png")
+		zipper.write_file(png_bytes)
+		zipper.close_file()
+
+	# Add fruits PNGs
+	for i in fruits_data.keys():
+		if fruits_data[i]["img"] != null:
+			var png_bytes: PackedByteArray = fruits_data[i]["img"].save_png_to_buffer()
+			zipper.start_file("fruit_%s.png" % str(i))
 			zipper.write_file(png_bytes)
 			zipper.close_file()
 
@@ -624,6 +1195,17 @@ func _on_zip_received(args: Array) -> void:
 	if config.has("parallax"):
 		var px = config["parallax"]
 		for key in px.keys():
+			if key == "_global_colors":
+				parallax_color_top = Color(px[key].get("top", "00000000"))
+				parallax_color_bot = Color(px[key].get("bot", "00000000"))
+				# UI update
+				var topbar = btn_add_layer.get_parent()
+				for child in topbar.get_children():
+					if child is ColorPickerButton:
+						if child.tooltip_text.find("superior") != -1: child.color = parallax_color_top
+						if child.tooltip_text.find("inferior") != -1: child.color = parallax_color_bot
+				continue
+				
 			var i = int(key)
 			var png_bytes := reader.read_file("parallax_%d.png" % i)
 			if png_bytes.is_empty(): continue
@@ -652,5 +1234,61 @@ func _on_zip_received(args: Array) -> void:
 				if parallax_data[new_id]["scroll_rect"]:
 					parallax_data[new_id]["scroll_rect"].position.y = y_off
 		_update_scroll_preview_order()
-	
+
+	# Restore platform
+	if config.has("platform"):
+		var pc = config["platform"]
+		platform_spawn = Vector2i(int(pc.get("spawn_x", 10)), int(pc.get("spawn_y", 10)))
+		platform_grid_size = Vector2i(int(pc.get("grid_w", 50)), int(pc.get("grid_h", 30)))
+		platform_grid.clear()
+		var g = pc.get("grid", {})
+		for k in g.keys():
+			platform_grid[k] = true
+			
+		var plat_png := reader.read_file("platform.png")
+		if not plat_png.is_empty():
+			var pimg := Image.new()
+			if pimg.load_png_from_buffer(plat_png) == OK:
+				_process_platform_image(pimg)
+				
+		_update_canvas_size()
+		map_canvas.queue_redraw()
+		map_canvas_frutas.queue_redraw()
+
+	# Restore fruits
+	if config.has("fruits"):
+		var f_config = config["fruits"]
+		if f_config.has("map"):
+			fruits_map = f_config["map"].duplicate()
+		if f_config.has("data"):
+			for k in f_config["data"].keys():
+				var png_bytes := reader.read_file("fruit_%s.png" % k)
+				if png_bytes.is_empty(): continue
+				var img := Image.new()
+				if img.load_png_from_buffer(png_bytes) == OK:
+					_add_fruit()
+					var new_id = str(fruits_counter)
+					_process_fruit_image(img, new_id)
+					fruits_data[new_id]["points"] = f_config["data"][k].get("points", 100)
+					var spin = fruits_data[new_id]["row"].get_node("VBoxInfo/HBoxPoints/SpinPoints")
+					spin.value = fruits_data[new_id]["points"]
+					
+					var hazard = f_config["data"][k].get("is_hazard", false)
+					fruits_data[new_id]["is_hazard"] = hazard
+					var chk = fruits_data[new_id]["row"].get_node("VBoxInfo/CheckHazard")
+					chk.button_pressed = hazard
+					fruits_data[new_id]["row"].get_node("VBoxInfo/HBoxPoints").visible = not hazard
+					
+					# Re-map IDs in fruits_map since new_id might differ from k
+					var new_map = {}
+					for map_key in fruits_map.keys():
+						if str(fruits_map[map_key]) == str(k):
+							new_map[map_key] = new_id
+						elif not new_map.has(map_key):
+							new_map[map_key] = fruits_map[map_key]
+					fruits_map = new_map
+
+		map_canvas_frutas.queue_redraw()
+
 	reader.close()
+

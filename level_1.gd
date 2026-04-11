@@ -6,6 +6,8 @@ extends Node2D
 
 var _anim_pack = {}
 var _parallax_pack = {}
+var _platform_pack = {}
+var _fruit_pack = {}
 var FruitClass = preload("res://fruit.gd")
 var SpikeClass = preload("res://spike.gd")
 
@@ -30,14 +32,30 @@ const SRC = 0
 func _ready():
 	btn_back.pressed.connect(_on_btn_back_pressed)
 	_setup_parallax()
-	_build_tileset()
 	_create_ui()
-	_build_level()
+	_build_tileset()
 	if not _anim_pack.is_empty():
 		player.setup_animations(_anim_pack)
 	
-	_player_start_pos = player.global_position
-	_replace_placeholders()
+	if not _platform_pack.is_empty() and _platform_pack.has("spawn"):
+		var dpx : int = _platform_pack.get("display_px", 16)
+		var sp = _platform_pack["spawn"]
+		# Centrar X en la celda. Restar 16px en Y para que los pies del personaje
+		# queden sobre el tile INICIO, no el centro del cuerpo
+		_player_start_pos = Vector2(sp.x * dpx + dpx / 2.0, sp.y * dpx - 16)
+		player.global_position = _player_start_pos
+	else:
+		_player_start_pos = player.global_position
+		
+	_build_level()
+	
+	if _platform_pack.is_empty() and _fruit_pack.is_empty():
+		_replace_placeholders()
+	else:
+		# Eliminar todos los placeholders (frutas, pinchos) del nivel si usamos terreno o frutas custom
+		for child in get_children():
+			if child is Sprite2D and (child.name.begins_with("Spikes") or (child.texture and child.texture.resource_path.find("Fruits") != -1)):
+				child.queue_free()
 	
 	if get_node_or_null("CanvasLayer"):
 		var btn_zoom = Button.new()
@@ -52,6 +70,18 @@ func _ready():
 					cam.zoom = Vector2(0.2, 0.2) # Zoom super lejano
 		)
 		get_node("CanvasLayer").add_child(btn_zoom)
+
+func _physics_process(delta):
+	if _is_dying: return
+	
+	# Death zone check - usar display_px si hay plataforma custom
+	var floor_y = 1000.0
+	if not _platform_pack.is_empty() and _platform_pack.has("floor_y"):
+		var dpx : int = _platform_pack.get("display_px", _platform_pack.get("tile_size", 16))
+		floor_y = _platform_pack["floor_y"] * dpx
+	
+	if player.global_position.y > floor_y:
+		kill_player()
 
 func _create_ui():
 	var canvas = $CanvasLayer
@@ -132,33 +162,14 @@ func _restart_level():
 	var tw = create_tween()
 	tw.tween_property(fade_rect, "color:a", 0.0, 0.5)
 
-func get_random_fruit_spawn(player_world_pos: Vector2) -> Vector2:
-	var zones = [
-		Vector2(-15 * 16, 2 * 16 - 16),
-		Vector2(13 * 16, 0 * 16 - 16),
-		Vector2(-5 * 16, -4 * 16 - 16),
-		Vector2(5 * 16, -4 * 16 - 16),
-		Vector2(-11 * 16, -8 * 16 - 16),
-		Vector2(15 * 16, -8 * 16 - 16),
-		Vector2(0, -12 * 16 - 16),
-		Vector2(-2 * 16, 0 * 16 - 16)
-	]
-	var best = zones[0]
-	var best_dist = INF
-	
-	# "sobre alguna plataforma pero justo donde esté el personaje"
-	# Spawns on the platform with the closest X coordinate to the player.
-	for z in zones:
-		var d = abs(z.x - player_world_pos.x)
-		if d < best_dist:
-			best_dist = d
-			best = z
-	return best
 
 
-func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}):
+
+func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}, platform_pack: Dictionary = {}, fruit_pack: Dictionary = {}):
 	_anim_pack = anim_pack
 	_parallax_pack = parallax_pack
+	_platform_pack = platform_pack
+	_fruit_pack = fruit_pack
 
 func _setup_parallax() -> void:
 	var vp_size = get_viewport_rect().size
@@ -168,7 +179,12 @@ func _setup_parallax() -> void:
 	if _parallax_pack.is_empty():
 		return
 
-	var layer_keys = _parallax_pack.keys()
+	var global_colors = _parallax_pack.get("_global_colors", {})
+	var layer_keys = []
+	for k in _parallax_pack.keys():
+		if str(k) != "_global_colors":
+			layer_keys.append(k)
+
 	layer_keys.sort_custom(func(a, b): return _parallax_pack[a]["speed"] < _parallax_pack[b]["speed"])
 	
 	for z in range(layer_keys.size()):
@@ -194,75 +210,160 @@ func _setup_parallax() -> void:
 		
 		var y_off = 0.0
 		if d.has("y_offset"):
-			y_off = float(d["y_offset"])
+			# Invertimos el signo para que valores positivos suban el fondo (como en editor)
+			# Moderamos el zoom multiplicando por un factor (0.4 en vez de raw pixels)
+			y_off = -float(d["y_offset"]) * 0.4
 		
 		var s := Sprite2D.new()
 		s.texture = tex
 		s.centered = false
 		s.scale = Vector2(scale_factor, scale_factor)
-		# Colocar el sprite nativo en el centro de origen X de la cámara (para evitar empujes asimétricos al repetir), y bajarlo un 50% para centrar su propia altura, más el Y_off
-		s.position = Vector2(0.0, -(th * scale_factor) / 2.0 + y_off)
-		
+		# Colocar el fondo: centra verticalmente el sprite y lo baja ~media pantalla
+		# Ajuste: Subirlo un 15% del shift original de 0.5 (0.5 * 0.85 = 0.425)
+		var sprite_y_pos = -(th * scale_factor) / 2.0 + y_off + vp_size.y * 0.425
+		s.position = Vector2(0.0, sprite_y_pos)
+
+		# Para la capa más lejana (z == 0), rellenamos el espacio infinito arriba y abajo
+		if z == 0:
+			var img: Image = tex.get_image()
+			if img and img.get_width() > 0 and img.get_height() > 0:
+				var top_color: Color = img.get_pixel(img.get_width() / 2, 0)
+				var bot_color: Color = img.get_pixel(img.get_width() / 2, img.get_height() - 1)
+				
+				# Aplicar overrides definidos por el usuario si tienen alpha > 0
+				var p_top = global_colors.get("top", Color(0,0,0,0))
+				var p_bot = global_colors.get("bot", Color(0,0,0,0))
+				if p_top.a > 0.0: top_color = p_top
+				if p_bot.a > 0.0: bot_color = p_bot
+				
+				# Uniremos los dos fondos exactamente en el centro de la imagen de fondo original
+				var mid_y = sprite_y_pos + (th * scale_factor) / 2.0
+				
+				var top_rect = ColorRect.new()
+				top_rect.color = top_color
+				top_rect.position = Vector2(0, mid_y - 10000)
+				top_rect.size = Vector2(scaled_w, 10000)
+				p2d.add_child(top_rect)
+				
+				var bot_rect = ColorRect.new()
+				bot_rect.color = bot_color
+				bot_rect.position = Vector2(0, mid_y)
+				bot_rect.size = Vector2(scaled_w, 10000)
+				p2d.add_child(bot_rect)
+				
+		# Añadir el sprite principal (s) al final para que tape exactamente la unión
 		p2d.add_child(s)
+		
 		add_child(p2d)
 		move_child(p2d, 0)
 
 # ── TileSet creation ─────────────────────────────────────────────────────────
 func _build_tileset():
 	var tileset := TileSet.new()
-	tileset.tile_size = Vector2i(16, 16)
+	var ts = 16
+	if not _platform_pack.is_empty() and _platform_pack.has("tile_size"):
+		ts = _platform_pack["tile_size"]
+		
+	tileset.tile_size = Vector2i(ts, ts)
 	tileset.add_physics_layer()
 	tileset.set_physics_layer_collision_layer(0, 1)
 	tileset.set_physics_layer_collision_mask(0, 1)
 
 	var atlas := TileSetAtlasSource.new()
-	atlas.texture = load("res://Assets/Terrain/Terrain (16x16).png")
-	atlas.texture_region_size = Vector2i(16, 16)
+	var tex = null
+	if not _platform_pack.is_empty() and _platform_pack.has("texture"):
+		var img: Image = _platform_pack["texture"]
+		tex = ImageTexture.create_from_image(img)
+	else:
+		tex = load("res://Assets/Terrain/Terrain (16x16).png")
+		
+	atlas.texture = tex
+	atlas.texture_region_size = Vector2i(ts, ts)
 
-	# Los tiles deben crearse ANTES de añadir el atlas, pero las colisiones
-	# se configuran DESPUÉS de add_source(), cuando TileData ya tiene el physics layer.
-	for coord in [TL, T, TR, L, C, R, BL, B, BR]:
-		atlas.create_tile(coord)
+	# Para el tileset custom usamos coords 0..2 (3x3 base-0)
+	# Para el hardcoded usamos las coords originales (columna 1..3 del atlas del terreno)
+	var coords_map: Array
+	if not _platform_pack.is_empty() and _platform_pack.has("texture"):
+		coords_map = [
+			Vector2i(0,0), Vector2i(1,0), Vector2i(2,0),
+			Vector2i(0,1), Vector2i(1,1), Vector2i(2,1),
+			Vector2i(0,2), Vector2i(1,2), Vector2i(2,2)
+		]
+	else:
+		coords_map = [TL, T, TR, L, C, R, BL, B, BR]
+	
+	for c in coords_map:
+		atlas.create_tile(c)
+	tileset.add_source(atlas, SRC)
 
-	tileset.add_source(atlas, SRC) # ← añadir primero para que TileData tenga el physics layer
-
-	var collision := PackedVector2Array([
-		Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)
-	])
-	for coord in [TL, T, TR, L, C, R, BL, B, BR]:
-		var td := atlas.get_tile_data(coord, 0)
-		td.add_collision_polygon(0)
-		td.set_collision_polygon_points(0, 0, collision)
+	if not _platform_pack.is_empty() and _platform_pack.has("texture"):
+		var img: Image = _platform_pack["texture"]
+		for c in coords_map:
+			var region = Rect2i(c.x * ts, c.y * ts, ts, ts)
+			# Godot 4 requires a slightly different approach for bitmask creation if region gets out of bounds, but it's guaranteed 3x3
+			# Create a 1-tile size image to generate bitmap
+			var tile_img = Image.create(ts, ts, false, Image.FORMAT_RGBA8)
+			tile_img.blit_rect(img, region, Vector2i.ZERO)
+			
+			var bitmap = BitMap.new()
+			bitmap.create_from_image_alpha(tile_img)
+			var polys = bitmap.opaque_to_polygons(Rect2i(0, 0, ts, ts), 2.0)
+			
+			var td = atlas.get_tile_data(c, 0)
+			if polys.size() > 0:
+				# Offset polygons because TileSet polygons revolve around tile center in Godot 4
+				for p in polys:
+					var centered_poly = PackedVector2Array()
+					for pt in p:
+						centered_poly.append(pt - Vector2(ts/2.0, ts/2.0))
+					td.add_collision_polygon(0)
+					var p_idx = td.get_collision_polygons_count(0) - 1
+					td.set_collision_polygon_points(0, p_idx, centered_poly)
+	else:
+		var collision := PackedVector2Array([
+			Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)
+		])
+		for coord in coords_map:
+			var td := atlas.get_tile_data(coord, 0)
+			td.add_collision_polygon(0)
+			td.set_collision_polygon_points(0, 0, collision)
 
 	tilemap.tile_set = tileset
+	
+	# Escalar el TileMapLayer para que tiles de ts px aparezcan a display_px px
+	# El atlas conserva la resolución original → no hay pérdida de calidad
+	if not _platform_pack.is_empty() and _platform_pack.has("display_px"):
+		var dpx : float = float(_platform_pack["display_px"])
+		var real_ts : float = float(ts)
+		var s = dpx / real_ts
+		tilemap.scale = Vector2(s, s)
 
 # ── Level layout ─────────────────────────────────────────────────────────────
 func _build_level():
-	# Main ground
+	if not _platform_pack.is_empty() and _platform_pack.has("grid"):
+		var grid = _platform_pack["grid"]
+		for key_str in grid.keys():
+			var parts = key_str.split(",")
+			var gx = int(parts[0])
+			var gy = int(parts[1])
+			tilemap.set_cell(Vector2i(gx, gy), SRC, grid[key_str])
+		_build_fruits()
+		return
+
+	# Fallback hardcoded logic...
 	_fill_rect(-25, 6, 25, 9)
-	# Left wall (connected to ground)
 	_fill_rect(-25, -14, -24, 5)
-	# Right wall (connected to ground)
 	_fill_rect(24, -14, 25, 5)
-
-	# ── Floating platforms (make it fun!) ──
-	_fill_rect(-18, 2, -13, 3) # low-left
-	_fill_rect(10, 0, 16, 1) # low-right
-	_fill_rect(-8, -4, -2, -3) # mid-center-left
-	_fill_rect(3, -4, 7, -3) # mid-center-right
-	_fill_rect(-14, -8, -9, -7) # high-left
-	_fill_rect(12, -8, 18, -7) # high-right
-	_fill_rect(-3, -12, 3, -11) # top-center
-
-	# Tunnel (forces crouching)
-	# Starts at y=2, bottom at y=3. Ground is y=6.
-	# Gap is between bottom of y=3 (which is 64px) and top of y=6 (which is 96px). Gap = 32px.
-	# Player crouch height = ~25px. Forces crouch perfectly!
+	_fill_rect(-18, 2, -13, 3) 
+	_fill_rect(10, 0, 16, 1) 
+	_fill_rect(-8, -4, -2, -3) 
+	_fill_rect(3, -4, 7, -3) 
+	_fill_rect(-14, -8, -9, -7) 
+	_fill_rect(12, -8, 18, -7) 
+	_fill_rect(-3, -12, 3, -11) 
 	_fill_rect(-5, 0, 1, 3)
-
-	# Small stepping stones
-	_fill_rect(20, 3, 22, 3) # step right
-	_fill_rect(-22, 0, -20, 0) # step far-left
+	_fill_rect(20, 3, 22, 3) 
+	_fill_rect(-22, 0, -20, 0) 
 
 func _fill_rect(x1: int, y1: int, x2: int, y2: int):
 	for x in range(x1, x2 + 1):
@@ -281,6 +382,27 @@ func _fill_rect(x1: int, y1: int, x2: int, y2: int):
 			elif is_l: ac = L
 			elif is_r: ac = R
 			tilemap.set_cell(Vector2i(x, y), SRC, ac)
+
+func _build_fruits():
+	if _fruit_pack.is_empty() or not _fruit_pack.has("grid"): return
+	var dpx : int = _platform_pack.get("display_px", 16)
+	var map_grid = _fruit_pack["grid"]
+	var f_data = _fruit_pack["data"]
+	
+	for k in map_grid.keys():
+		var f_id = str(map_grid[k])
+		if f_data.has(f_id):
+			var parts = k.split(",")
+			var gx = int(parts[0])
+			var gy = int(parts[1])
+			
+			var f = FruitClass.new()
+			f.texture = f_data[f_id]["texture"]
+			f.points = f_data[f_id]["points"]
+			f.is_hazard = f_data[f_id].get("is_hazard", false)
+			# Center in tile cell
+			f.position = Vector2(gx * dpx + dpx/2.0, gy * dpx + dpx/2.0)
+			add_child(f)
 
 func _on_btn_back_pressed():
 	queue_free()

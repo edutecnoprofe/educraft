@@ -2,6 +2,7 @@ extends Area2D
 
 @export var texture: Texture2D
 @export var points: int = 100
+@export var is_hazard: bool = false
 
 var anim: AnimatedSprite2D
 var collected: bool = false
@@ -13,15 +14,16 @@ func _ready():
 	anim = AnimatedSprite2D.new()
 	add_child(anim)
 	
-	var col = CollisionShape2D.new()
-	var shape = CircleShape2D.new()
-	shape.radius = 12.0
-	col.shape = shape
-	add_child(col)
-
 	if texture != null:
 		_setup_animation()
-	
+		_setup_collision()
+	else:
+		var col = CollisionShape2D.new()
+		var shape = CircleShape2D.new()
+		shape.radius = 12.0
+		col.shape = shape
+		add_child(col)
+
 	body_entered.connect(_on_body_entered)
 
 func _setup_animation():
@@ -45,22 +47,50 @@ func _setup_animation():
 	anim.sprite_frames = sf
 	anim.play("default")
 
+func _setup_collision():
+	var h = texture.get_height()
+	var w = texture.get_width()
+	var frame_size = h
+	if frame_size == 0: return
+
+	var img = texture.get_image()
+	var frame_img = img.get_region(Rect2(0, 0, frame_size, frame_size))
+	var bmp = BitMap.new()
+	bmp.create_from_image_alpha(frame_img)
+	# 2.0 epsilon para suavizar ligeramente
+	var polys = bmp.opaque_to_polygons(Rect2i(0,0,frame_size,frame_size), 2.0)
+	
+	if polys.size() > 0:
+		for p in polys:
+			var col = CollisionPolygon2D.new()
+			var centered_poly = PackedVector2Array()
+			for pt in p:
+				centered_poly.append(pt - Vector2(frame_size/2.0, frame_size/2.0))
+			col.polygon = centered_poly
+			add_child(col)
+	else:
+		var col = CollisionShape2D.new()
+		var shape = CircleShape2D.new()
+		shape.radius = frame_size / 2.0
+		col.shape = shape
+		add_child(col)
+
 func _on_body_entered(body: Node2D):
 	if body.name == "Player" and not collected:
-		collected = true
 		var level = get_parent()
+		if is_hazard:
+			if level.has_method("kill_player"):
+				level.kill_player()
+			return
+
+		collected = true
 		if level.has_method("add_points"):
 			level.add_points(points)
 		
 		_spawn_floating_text()
 		
-		# Hide and disable collision instead of destroying
 		hide()
 		set_deferred("monitoring", false)
-		
-		# Respawn timer
-		var t = get_tree().create_timer(1.0)
-		t.timeout.connect(_respawn.bind(body))
 		
 func _spawn_floating_text():
 	var lbl = Label.new()
@@ -86,13 +116,3 @@ func _spawn_floating_text():
 	tw.tween_property(floating, "modulate:a", 0.0, 1.0).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(floating.queue_free)
 
-func _respawn(player: Node2D):
-	var level = get_parent()
-	if level.has_method("get_random_fruit_spawn"):
-		global_position = level.get_random_fruit_spawn(player.global_position)
-	else:
-		global_position.y -= 100
-		
-	show()
-	set_deferred("monitoring", true)
-	collected = false

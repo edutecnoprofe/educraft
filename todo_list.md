@@ -1,4 +1,4 @@
-# TODO: SpriteCraft Editor Improvements
+# TODO: EduCraft Editor Improvements
 
 ## Editor de Sprite
 - [ ] **Botón de Inversión Horizontal**: Añadir un botón para cada pestaña de animación que permita invertir (flip horizontal) el spritesheet cargado.
