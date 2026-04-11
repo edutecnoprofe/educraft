@@ -139,6 +139,24 @@ func _apply_theme() -> void:
 	theme.set_color("font_color", "Button", on_primary)
 	theme.set_color("font_color", "Label", text_color)
 
+	# PanelContainer card style (used by animation cards in Personaje tab)
+	var card_style = StyleBoxFlat.new()
+	card_style.bg_color = card_color
+	card_style.corner_radius_top_left = 12
+	card_style.corner_radius_top_right = 12
+	card_style.corner_radius_bottom_left = 12
+	card_style.corner_radius_bottom_right = 12
+	card_style.border_width_left = 1
+	card_style.border_width_right = 1
+	card_style.border_width_top = 1
+	card_style.border_width_bottom = 1
+	card_style.border_color = outline_color
+	card_style.content_margin_left = 12
+	card_style.content_margin_right = 12
+	card_style.content_margin_top = 10
+	card_style.content_margin_bottom = 10
+	theme.set_stylebox("panel", "PanelContainer", card_style)
+
 	# Setup background color
 	RenderingServer.set_default_clear_color(bg_color)
 
@@ -146,22 +164,23 @@ func _ready() -> void:
 	_apply_theme()
 	btn_test.focus_mode = Control.FOCUS_NONE
 	for anim in anims_data.keys():
-		var path = "MarginContainer/VBox/TabContainer/" + anim + "/"
-		anims_data[anim]["btn_upload"] = get_node(path + "TopBar" + anim + "/BtnUpload" + anim)
+		# New unified Personaje tab: Card{anim}/VBox{anim} hierarchy
+		var card_path = "MarginContainer/VBox/TabContainer/Personaje/ScrollPersonaje/AnimGrid/Card" + anim + "/VBox" + anim + "/"
+		anims_data[anim]["btn_upload"] = get_node(card_path + "TopBar" + anim + "/BtnUpload" + anim)
 		anims_data[anim]["btn_upload"].focus_mode = Control.FOCUS_NONE
-		anims_data[anim]["btn_flip"] = get_node(path + "TopBar" + anim + "/BtnFlip" + anim)
+		anims_data[anim]["btn_flip"] = get_node(card_path + "TopBar" + anim + "/BtnFlip" + anim)
 		anims_data[anim]["btn_flip"].focus_mode = Control.FOCUS_NONE
-		anims_data[anim]["texture_sheet"] = get_node(path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim)
-		anims_data[anim]["highlight"] = get_node(path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim + "/HighlightRect" + anim)
-		anims_data[anim]["anim_frame"] = get_node(path + "Content" + anim + "/PanelSprites/PanelAnim/AnimFrame" + anim)
-		anims_data[anim]["slider_fps"] = get_node(path + "Controls" + anim + "/SliderFPS" + anim)
+		anims_data[anim]["texture_sheet"] = get_node(card_path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim)
+		anims_data[anim]["highlight"] = get_node(card_path + "Content" + anim + "/PanelSprites/PanelSheet/TextureSheet" + anim + "/HighlightRect" + anim)
+		anims_data[anim]["anim_frame"] = get_node(card_path + "Content" + anim + "/PanelSprites/PanelAnim/AnimFrame" + anim)
+		anims_data[anim]["slider_fps"] = get_node(card_path + "Controls" + anim + "/SliderFPS" + anim)
 		anims_data[anim]["slider_fps"].focus_mode = Control.FOCUS_NONE
-		anims_data[anim]["lbl_fps"] = get_node(path + "Controls" + anim + "/LblFPS" + anim)
-		anims_data[anim]["lbl_dims"] = get_node(path + "InfoBar" + anim + "/LblDims" + anim)
-		anims_data[anim]["lbl_frame"] = get_node(path + "InfoBar" + anim + "/LblFrame" + anim)
-		anims_data[anim]["lbl_count"] = get_node(path + "InfoBar" + anim + "/LblCount" + anim)
-		anims_data[anim]["lbl_current"] = get_node(path + "InfoBar" + anim + "/LblCurrent" + anim)
-		anims_data[anim]["lbl_advice"] = get_node(path + "LblAdvice" + anim)
+		anims_data[anim]["lbl_fps"] = get_node(card_path + "Controls" + anim + "/LblFPS" + anim)
+		anims_data[anim]["lbl_dims"] = get_node(card_path + "InfoBar" + anim + "/LblDims" + anim)
+		anims_data[anim]["lbl_frame"] = get_node(card_path + "InfoBar" + anim + "/LblFrame" + anim)
+		anims_data[anim]["lbl_count"] = get_node(card_path + "InfoBar" + anim + "/LblCount" + anim)
+		anims_data[anim]["lbl_current"] = get_node(card_path + "InfoBar" + anim + "/LblCurrent" + anim)
+		anims_data[anim]["lbl_advice"] = get_node(card_path + "LblAdvice" + anim)
 		
 		anims_data[anim]["btn_upload"].pressed.connect(_on_btn_upload_pressed.bind(anim))
 		anims_data[anim]["btn_flip"].pressed.connect(_on_btn_flip_pressed.bind(anim))
