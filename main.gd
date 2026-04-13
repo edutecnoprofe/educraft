@@ -249,40 +249,77 @@ func _ready() -> void:
 	# ── Parallax tab nodes ────────────────────────────────────
 	btn_add_layer.pressed.connect(_add_parallax_layer)
 	
+	var hbox_top = HBoxContainer.new()
+	hbox_top.add_theme_constant_override("separation", 8)
+	btn_add_layer.get_parent().add_child(hbox_top)
+	
 	var lbl_top = Label.new()
 	lbl_top.text = "Cielo:"
-	btn_add_layer.get_parent().add_child(lbl_top)
+	hbox_top.add_child(lbl_top)
+	
 	var cp_top = ColorPickerButton.new()
-	cp_top.custom_minimum_size = Vector2(24, 24)
+	cp_top.custom_minimum_size = Vector2(32, 32)
 	cp_top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cp_top.color = parallax_color_top
+	var _update_cp_top_style = func(c: Color):
+		parallax_color_top = c
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = c if c.a > 0 else Color(0.2, 0.2, 0.2, 1.0)
+		sb.corner_radius_top_left = 6
+		sb.corner_radius_top_right = 6
+		sb.corner_radius_bottom_left = 6
+		sb.corner_radius_bottom_right = 6
+		cp_top.add_theme_stylebox_override("normal", sb)
+		cp_top.add_theme_stylebox_override("hover", sb)
+		cp_top.add_theme_stylebox_override("pressed", sb)
+		
+	_update_cp_top_style.call(parallax_color_top)
+	cp_top.color_changed.connect(_update_cp_top_style)
+	
 	var p_top = cp_top.get_picker()
 	p_top.color_modes_visible = false
 	p_top.sliders_visible = false
 	p_top.hex_visible = false
 	p_top.presets_visible = false
 	cp_top.tooltip_text = "Color del relleno superior. Transparente (A=0) = automático."
-	cp_top.color_changed.connect(func(c): parallax_color_top = c)
-	btn_add_layer.get_parent().add_child(cp_top)
+	hbox_top.add_child(cp_top)
+	
+	var hbox_bot = HBoxContainer.new()
+	hbox_bot.add_theme_constant_override("separation", 8)
+	btn_add_layer.get_parent().add_child(hbox_bot)
 	
 	var lbl_bot = Label.new()
 	lbl_bot.text = "Suelo:"
-	btn_add_layer.get_parent().add_child(lbl_bot)
+	hbox_bot.add_child(lbl_bot)
+	
 	var cp_bot = ColorPickerButton.new()
-	cp_bot.custom_minimum_size = Vector2(24, 24)
+	cp_bot.custom_minimum_size = Vector2(32, 32)
 	cp_bot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cp_bot.color = parallax_color_bot
+	var _update_cp_bot_style = func(c: Color):
+		parallax_color_bot = c
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = c if c.a > 0 else Color(0.2, 0.2, 0.2, 1.0)
+		sb.corner_radius_top_left = 6
+		sb.corner_radius_top_right = 6
+		sb.corner_radius_bottom_left = 6
+		sb.corner_radius_bottom_right = 6
+		cp_bot.add_theme_stylebox_override("normal", sb)
+		cp_bot.add_theme_stylebox_override("hover", sb)
+		cp_bot.add_theme_stylebox_override("pressed", sb)
+		
+	_update_cp_bot_style.call(parallax_color_bot)
+	cp_bot.color_changed.connect(_update_cp_bot_style)
+	
 	var p_bot = cp_bot.get_picker()
 	p_bot.color_modes_visible = false
 	p_bot.sliders_visible = false
 	p_bot.hex_visible = false
 	p_bot.presets_visible = false
 	cp_bot.tooltip_text = "Color del relleno inferior. Transparente (A=0) = automático."
-	cp_bot.color_changed.connect(func(c): parallax_color_bot = c)
-	btn_add_layer.get_parent().add_child(cp_bot)
+	hbox_bot.add_child(cp_bot)
 
 	layer_template.visible = false
-	_add_parallax_layer() # Por defecto una capa
 
 	# ── Plataformas tab nodes ─────────────────────────────────
 	
@@ -1381,9 +1418,15 @@ func _on_zip_received(args: Array) -> void:
 				# UI update
 				var topbar = btn_add_layer.get_parent()
 				for child in topbar.get_children():
-					if child is ColorPickerButton:
-						if child.tooltip_text.find("superior") != -1: child.color = parallax_color_top
-						if child.tooltip_text.find("inferior") != -1: child.color = parallax_color_bot
+					if child is HBoxContainer:
+						for sub in child.get_children():
+							if sub is ColorPickerButton:
+								if sub.tooltip_text.find("superior") != -1:
+									sub.color = parallax_color_top
+									sub.color_changed.emit(parallax_color_top)
+								if sub.tooltip_text.find("inferior") != -1:
+									sub.color = parallax_color_bot
+									sub.color_changed.emit(parallax_color_bot)
 				continue
 				
 			var i = int(key)
