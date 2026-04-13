@@ -8,6 +8,12 @@ var _anim_pack = {}
 var _parallax_pack = {}
 var _platform_pack = {}
 var _fruit_pack = {}
+var _sounds_pack = {}  # key -> PackedByteArray
+var _music_pack = {}
+var _music_playing: bool = false
+var _music_col: int = 0
+var _music_elapsed: float = 0.0
+var _music_step_time: float = 0.0
 var FruitClass = preload("res://fruit.gd")
 var SpikeClass = preload("res://spike.gd")
 
@@ -16,6 +22,7 @@ var fade_rect: ColorRect
 var _score: int = 0
 var _is_dying: bool = false
 var _player_start_pos: Vector2
+var _audio_players := {}  # key -> AudioStreamPlayer
 
 # ── Atlas coords for terrain type 1 (stone + grass) ──────────────────────────
 const TL = Vector2i(1, 0) # top-left corner
@@ -33,6 +40,8 @@ func _ready():
 	btn_back.pressed.connect(_on_btn_back_pressed)
 	_setup_parallax()
 	_create_ui()
+	_setup_sounds()
+	_setup_music()
 	_build_tileset()
 	if not _anim_pack.is_empty():
 		player.setup_animations(_anim_pack)
@@ -79,6 +88,16 @@ func _ready():
 					cam.zoom = Vector2(0.2, 0.2) # Zoom super lejano
 		)
 		get_node("CanvasLayer").add_child(btn_zoom)
+
+func _process(delta: float):
+	if _music_playing:
+		_music_elapsed += delta
+		if _music_elapsed >= _music_step_time:
+			_music_elapsed -= _music_step_time
+			_play_music_column(_music_col)
+			var cols = int(_music_pack.get("cols", 16))
+			if cols > 0:
+				_music_col = (_music_col + 1) % cols
 
 func _physics_process(delta):
 	if _is_dying: return
@@ -143,10 +162,12 @@ func _replace_placeholders():
 func add_points(p: int):
 	_score += p
 	lbl_points.text = "Puntos: %d" % _score
+	_play_sfx("coin")
 
 func kill_player():
 	if _is_dying: return
 	_is_dying = true
+	_play_sfx("damage")
 	player.set_physics_process(false)
 	
 	var tw = create_tween()
@@ -174,11 +195,228 @@ func _restart_level():
 
 
 
-func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}, platform_pack: Dictionary = {}, fruit_pack: Dictionary = {}):
+func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}, platform_pack: Dictionary = {}, fruit_pack: Dictionary = {}, sounds_pack: Dictionary = {}, music_pack: Dictionary = {}):
 	_anim_pack = anim_pack
 	_parallax_pack = parallax_pack
 	_platform_pack = platform_pack
 	_fruit_pack = fruit_pack
+	_sounds_pack = sounds_pack
+	_music_pack = music_pack
+
+# ── Música ───────────────────────────────────────────────────────────────────
+func _setup_music() -> void:
+	if _music_pack.is_empty(): return
+	if not OS.has_feature("web"): return
+	
+	_music_playing = true
+	_music_col = 0
+	_music_elapsed = 0.0
+	var bpm = float(_music_pack.get("bpm", 120.0))
+	_music_step_time = 60.0 / bpm / 2.0
+	
+	# Asegurar que las funciones JS existan
+	var js := """
+	if (!window._educraft_audio) {
+		window._educraft_audio = {};
+		var AudioCtx = window.AudioContext || window.webkitAudioContext;
+		if (AudioCtx) window._educraft_audio.ctx = new AudioCtx();
+	}
+	if (!window._educraft_play_tone) {
+		window._educraft_play_tone = function(freq, duration, volume) {
+			var ac = window._educraft_audio.ctx;
+			if (!ac) return;
+			if (ac.state === 'suspended') ac.resume();
+			var osc = ac.createOscillator();
+			var gain = ac.createGain();
+			osc.type = 'square';
+			osc.frequency.setValueAtTime(freq, ac.currentTime);
+			gain.gain.setValueAtTime(volume * 0.18, ac.currentTime);
+			gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+			osc.connect(gain);
+			gain.connect(ac.destination);
+			osc.start(ac.currentTime);
+			osc.stop(ac.currentTime + duration);
+		};
+	}
+	if (!window._educraft_play_kick) {
+		window._educraft_play_kick = function() {
+			var ac = window._educraft_audio.ctx;
+			if (!ac) return;
+			if (ac.state === 'suspended') ac.resume();
+			var osc = ac.createOscillator();
+			var gain = ac.createGain();
+			osc.type = 'square';
+			osc.frequency.setValueAtTime(150, ac.currentTime);
+			osc.frequency.exponentialRampToValueAtTime(40, ac.currentTime + 0.15);
+			gain.gain.setValueAtTime(0.5, ac.currentTime);
+			gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.2);
+			osc.connect(gain); gain.connect(ac.destination);
+			osc.start(); osc.stop(ac.currentTime + 0.25);
+		};
+	}
+	if (!window._educraft_play_snare) {
+		window._educraft_play_snare = function() {
+			var ac = window._educraft_audio.ctx;
+			if (!ac) return;
+			if (ac.state === 'suspended') ac.resume();
+			var bufSize = ac.sampleRate * 0.1;
+			var buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+			var data = buf.getChannelData(0);
+			for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+			var src = ac.createBufferSource();
+			src.buffer = buf;
+			var gain = ac.createGain();
+			var filt = ac.createBiquadFilter();
+			filt.type = 'highpass'; filt.frequency.value = 2000;
+			gain.gain.setValueAtTime(0.4, ac.currentTime);
+			gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.12);
+			src.connect(filt); filt.connect(gain); gain.connect(ac.destination);
+			src.start(); src.stop(ac.currentTime + 0.15);
+		};
+	}
+	if (!window._educraft_play_hihat) {
+		window._educraft_play_hihat = function() {
+			var ac = window._educraft_audio.ctx;
+			if (!ac) return;
+			if (ac.state === 'suspended') ac.resume();
+			var bufSize = ac.sampleRate * 0.04;
+			var buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+			var data = buf.getChannelData(0);
+			for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+			var src = ac.createBufferSource();
+			src.buffer = buf;
+			var gain = ac.createGain();
+			var filt = ac.createBiquadFilter();
+			filt.type = 'highpass'; filt.frequency.value = 7000;
+			gain.gain.setValueAtTime(0.25, ac.currentTime);
+			gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.05);
+			src.connect(filt); filt.connect(gain); gain.connect(ac.destination);
+			src.start(); src.stop(ac.currentTime + 0.06);
+		};
+	}
+	"""
+	JavaScriptBridge.eval(js)
+
+func _play_music_column(col: int) -> void:
+	if not OS.has_feature("web"): return
+	var mel = _music_pack.get("melody", [])
+	var perc = _music_pack.get("percussion", [])
+	var step_dur = _music_step_time * 0.85
+	
+	const NOTE_FREQS = [
+		1047.0, 988.0, 932.0, 880.0, 831.0, 784.0, 740.0, 698.0,
+		659.0,  622.0, 587.0, 554.0, 523.0, 494.0, 466.0, 440.0
+	]
+	
+	for r in range(mel.size()):
+		if r < NOTE_FREQS.size() and col < mel[r].size() and mel[r][col]:
+			var freq = NOTE_FREQS[r]
+			JavaScriptBridge.eval("window._educraft_play_tone(%f, %f, 0.7);" % [freq, step_dur])
+			
+	for pr in range(perc.size()):
+		if col < perc[pr].size() and perc[pr][col]:
+			match pr:
+				0: JavaScriptBridge.eval("window._educraft_play_kick();")
+				1: JavaScriptBridge.eval("window._educraft_play_snare();")
+				2: JavaScriptBridge.eval("window._educraft_play_hihat();")
+
+# ── Sonidos SFX ──────────────────────────────────────────────────────────────
+func _setup_sounds() -> void:
+	if _sounds_pack.is_empty(): return
+	if OS.has_feature("web"):
+		_setup_sounds_web()
+	else:
+		_setup_sounds_native()
+
+func _setup_sounds_web() -> void:
+	# Ensure audio context exists
+	var js_init := """
+	if (!window._educraft_audio) {
+		window._educraft_audio = {};
+		var AudioCtx = window.AudioContext || window.webkitAudioContext;
+		if (AudioCtx) window._educraft_audio.ctx = new AudioCtx();
+	}
+	if (!window._educraft_sfx_buffers) window._educraft_sfx_buffers = {};
+	window._educraft_play_sfx = function(key) {
+		var ac = window._educraft_audio ? window._educraft_audio.ctx : null;
+		if (!ac || !window._educraft_sfx_buffers[key]) return;
+		if (ac.state === 'suspended') ac.resume();
+		var src = ac.createBufferSource();
+		src.buffer = window._educraft_sfx_buffers[key];
+		var gain = ac.createGain();
+		gain.gain.value = 0.6;
+		src.connect(gain);
+		gain.connect(ac.destination);
+		src.start(0);
+	};
+	window._educraft_upload_sfx = function(key, base64Data) {
+		var ac = window._educraft_audio.ctx;
+		if (!ac) return;
+		if (ac.state === 'suspended') ac.resume();
+		var binary = atob(base64Data);
+		var len = binary.length;
+		var bytes = new Uint8Array(len);
+		for (var i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+		ac.decodeAudioData(bytes.buffer, function(decoded) {
+			window._educraft_sfx_buffers[key] = decoded;
+		});
+	};
+	"""
+	JavaScriptBridge.eval(js_init)
+	
+	for skey in _sounds_pack.keys():
+		var buf: PackedByteArray = _sounds_pack[skey]
+		if buf.is_empty(): continue
+		var b64 = Marshalls.raw_to_base64(buf)
+		var chunk_size = 65536
+		var total = b64.length()
+		JavaScriptBridge.eval("window._educraft_sfx_b64_tmp = '';")
+		var i = 0
+		while i < total:
+			var end = min(i + chunk_size, total)
+			var chunk = b64.substr(i, end - i)
+			JavaScriptBridge.eval("window._educraft_sfx_b64_tmp += '%s';" % chunk)
+			i = end
+		JavaScriptBridge.eval("window._educraft_upload_sfx('%s', window._educraft_sfx_b64_tmp); delete window._educraft_sfx_b64_tmp;" % skey)
+
+func _setup_sounds_native() -> void:
+	for skey in _sounds_pack.keys():
+		var buf: PackedByteArray = _sounds_pack[skey]
+		if buf.is_empty(): continue
+		var stream = _parse_wav_stream(buf)
+		if stream:
+			var asp = AudioStreamPlayer.new()
+			asp.stream = stream
+			asp.name = "SFX_" + skey
+			add_child(asp)
+			_audio_players[skey] = asp
+
+func _parse_wav_stream(buffer: PackedByteArray) -> AudioStreamWAV:
+	if buffer.size() < 44: return null
+	var channels = buffer.decode_u16(22)
+	var sample_rate = buffer.decode_u32(24)
+	var bits_per_sample = buffer.decode_u16(34)
+	var data_start = 44
+	var data_size = buffer.decode_u32(40)
+	var stream = AudioStreamWAV.new()
+	stream.mix_rate = sample_rate
+	if channels == 2:
+		stream.stereo = true
+	if bits_per_sample == 16:
+		stream.format = AudioStreamWAV.FORMAT_16_BITS
+	else:
+		stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.data = buffer.slice(data_start, data_start + data_size)
+	return stream
+
+func _play_sfx(key: String) -> void:
+	if _sounds_pack.is_empty(): return
+	if not _sounds_pack.has(key): return
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window._educraft_play_sfx('%s');" % key)
+	elif _audio_players.has(key):
+		_audio_players[key].stop()
+		_audio_players[key].play()
 
 func _setup_parallax() -> void:
 	var vp_size = get_viewport_rect().size

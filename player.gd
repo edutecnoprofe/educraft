@@ -102,6 +102,10 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
 		if is_on_floor() and not is_crouching and has_jump:
 			velocity.y = JUMP_VELOCITY
+			# Play jump SFX via parent level
+			var level = get_parent()
+			if level and level.has_method("_play_sfx"):
+				level._play_sfx("jump")
 
 	# Horizontal movement
 	var direction := Input.get_axis("ui_left", "ui_right")

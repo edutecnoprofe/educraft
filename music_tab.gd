@@ -31,10 +31,10 @@ const ROW_COLORS := [
 	Color("#66BB6A"), Color("#26C6DA"), Color("#5C6BC0"), Color("#EC407A")
 ]
 const PERC_COLORS := [Color("#9D4EDD"), Color("#C77DFF"), Color("#E0AAFF")]
-const BG_COLOR    := Color("#1A1B2E")
+const BG_COLOR    := Color.WHITE
 const GRID_COLOR  := Color("#2D2E4A")
 const ACTIVE_BG   := Color("#252640")
-const HEADER_COLOR:= Color("#151626")
+const HEADER_COLOR:= Color.WHITE
 const TEXT_COLOR  := Color("#CFD1E1")
 const PLAYHEAD_COLOR := Color(1.0, 0.9, 0.2, 0.85)
 
@@ -53,9 +53,9 @@ var _grid_canvas: Control
 var _btn_play: Button
 var _btn_stop: Button
 var _btn_add_cols: Button
+var _btn_sub_cols: Button
 var _lbl_bpm: Label
 var _slider_bpm: HSlider
-var _chk_loop: CheckBox
 
 # ── Inicialización ────────────────────────────────────────────────────────────
 func _ready() -> void:
@@ -78,49 +78,28 @@ func _build_ui() -> void:
 
 	add_theme_constant_override("separation", 10)
 
-	# ── Título ────────────────────────────────────────────────────────────────
-	var lbl_title := Label.new()
-	lbl_title.text = "🎵 Editor de Música 8-bit"
-	if font_bold: lbl_title.add_theme_font_override("font", font_bold)
-	lbl_title.add_theme_font_size_override("font_size", 16)
-	add_child(lbl_title)
-
-	var lbl_hint := Label.new()
-	lbl_hint.text = "Haz clic en las celdas para activar notas. " + ("▶ para reproducir." if OS.has_feature("web") else "Sonido disponible solo en versión web.")
-	if font_reg: lbl_hint.add_theme_font_override("font", font_reg)
-	lbl_hint.add_theme_font_size_override("font_size", 12)
-	add_child(lbl_hint)
-
 	# ── Barra de controles ────────────────────────────────────────────────────
 	var ctrl_bar := HBoxContainer.new()
 	ctrl_bar.add_theme_constant_override("separation", 12)
-	ctrl_bar.custom_minimum_size = Vector2(0, 48)
+	ctrl_bar.custom_minimum_size = Vector2(0, 32)
 
 	_btn_play = Button.new()
 	_btn_play.text = "▶ Play"
-	_btn_play.custom_minimum_size = Vector2(100, 40)
+	_btn_play.custom_minimum_size = Vector2(75, 28)
 	if font_bold: _btn_play.add_theme_font_override("font", font_bold)
-	_btn_play.add_theme_font_size_override("font_size", 14)
+	_btn_play.add_theme_font_size_override("font_size", 12)
 	_btn_play.pressed.connect(_on_play_pressed)
 	_btn_play.focus_mode = Control.FOCUS_NONE
 	ctrl_bar.add_child(_btn_play)
 
 	_btn_stop = Button.new()
 	_btn_stop.text = "■ Stop"
-	_btn_stop.custom_minimum_size = Vector2(100, 40)
+	_btn_stop.custom_minimum_size = Vector2(75, 28)
 	if font_bold: _btn_stop.add_theme_font_override("font", font_bold)
-	_btn_stop.add_theme_font_size_override("font_size", 14)
+	_btn_stop.add_theme_font_size_override("font_size", 12)
 	_btn_stop.pressed.connect(_on_stop_pressed)
 	_btn_stop.focus_mode = Control.FOCUS_NONE
 	ctrl_bar.add_child(_btn_stop)
-
-	_chk_loop = CheckBox.new()
-	_chk_loop.text = "Loop"
-	_chk_loop.button_pressed = true
-	if font_bold: _chk_loop.add_theme_font_override("font", font_bold)
-	_chk_loop.add_theme_font_size_override("font_size", 13)
-	_chk_loop.toggled.connect(func(v): loop = v)
-	ctrl_bar.add_child(_chk_loop)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND
@@ -129,7 +108,7 @@ func _build_ui() -> void:
 	_lbl_bpm = Label.new()
 	_lbl_bpm.text = "BPM: 120"
 	if font_bold: _lbl_bpm.add_theme_font_override("font", font_bold)
-	_lbl_bpm.add_theme_font_size_override("font_size", 13)
+	_lbl_bpm.add_theme_font_size_override("font_size", 12)
 	_lbl_bpm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ctrl_bar.add_child(_lbl_bpm)
 
@@ -138,8 +117,9 @@ func _build_ui() -> void:
 	_slider_bpm.max_value = 200
 	_slider_bpm.step = 1
 	_slider_bpm.value = 120
-	_slider_bpm.custom_minimum_size = Vector2(140, 32)
+	_slider_bpm.custom_minimum_size = Vector2(120, 24)
 	_slider_bpm.focus_mode = Control.FOCUS_NONE
+	_slider_bpm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_slider_bpm.value_changed.connect(func(v):
 		bpm = v
 		_lbl_bpm.text = "BPM: %d" % int(v)
@@ -150,21 +130,41 @@ func _build_ui() -> void:
 	spacer2.size_flags_horizontal = Control.SIZE_EXPAND
 	ctrl_bar.add_child(spacer2)
 
+	_btn_sub_cols = Button.new()
+	_btn_sub_cols.text = "-8 cols"
+	_btn_sub_cols.custom_minimum_size = Vector2(70, 28)
+	if font_bold: _btn_sub_cols.add_theme_font_override("font", font_bold)
+	_btn_sub_cols.add_theme_font_size_override("font_size", 12)
+	_btn_sub_cols.pressed.connect(_on_sub_cols)
+	_btn_sub_cols.focus_mode = Control.FOCUS_NONE
+	ctrl_bar.add_child(_btn_sub_cols)
+
 	_btn_add_cols = Button.new()
-	_btn_add_cols.text = "＋ 8 cols"
-	_btn_add_cols.custom_minimum_size = Vector2(90, 40)
+	_btn_add_cols.text = "+8 cols"
+	_btn_add_cols.custom_minimum_size = Vector2(70, 28)
 	if font_bold: _btn_add_cols.add_theme_font_override("font", font_bold)
-	_btn_add_cols.add_theme_font_size_override("font_size", 13)
+	_btn_add_cols.add_theme_font_size_override("font_size", 12)
 	_btn_add_cols.pressed.connect(_on_add_cols)
 	_btn_add_cols.focus_mode = Control.FOCUS_NONE
 	ctrl_bar.add_child(_btn_add_cols)
 
 	var btn_clear := Button.new()
-	btn_clear.text = "🧹 Borrar"
-	btn_clear.custom_minimum_size = Vector2(90, 40)
+	btn_clear.text = " Borrar"
+	btn_clear.custom_minimum_size = Vector2(75, 28)
 	if font_bold: btn_clear.add_theme_font_override("font", font_bold)
-	btn_clear.add_theme_font_size_override("font_size", 13)
+	btn_clear.add_theme_font_size_override("font_size", 12)
 	btn_clear.add_theme_color_override("font_color", Color(1.0, 0.5, 0.5))
+	
+	if ResourceLoader.exists("res://Assets/icons/borrar_todas.png"):
+		var img_clr = preload("res://Assets/icons/borrar_todas.png").get_image().duplicate()
+		img_clr.resize(28, 28, Image.INTERPOLATE_BILINEAR)
+		for y in img_clr.get_height():
+			for x in img_clr.get_width():
+				var a = img_clr.get_pixel(x, y).a
+				img_clr.set_pixel(x, y, Color(1, 0.4, 0.4, a))
+		btn_clear.icon = ImageTexture.create_from_image(img_clr)
+		btn_clear.expand_icon = false
+
 	btn_clear.pressed.connect(_on_clear)
 	btn_clear.focus_mode = Control.FOCUS_NONE
 	ctrl_bar.add_child(btn_clear)
@@ -211,10 +211,10 @@ func _on_grid_draw() -> void:
 		if (col % 4) == 0:
 			var beat_num = col / 4 + 1
 			c.draw_string(default_font, Vector2(x + 4, header_h - 6), str(beat_num),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TEXT_COLOR)
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.2, 0.2, 0.2))
 		# Línea vertical de beat
-		if (col % 4) == 0 and col > 0:
-			c.draw_line(Vector2(x, 0), Vector2(x, total_h), Color(1,1,1,0.3), 1.5)
+		if (col % 4) == 0:
+			c.draw_line(Vector2(x, 0), Vector2(x, total_h), Color(0.2, 0.2, 0.2, 0.8), 2.5)
 
 	# Filas de melodía
 	for row in range(MELODY_ROWS):
@@ -239,11 +239,11 @@ func _on_grid_draw() -> void:
 					row_color * Color(1,1,1,0.12))
 
 		# Separador de fila
-		c.draw_line(Vector2(0, y), Vector2(total_w, y), Color(1,1,1,0.06))
+		c.draw_line(Vector2(0, y), Vector2(total_w, y), Color(0,0,0,0.1))
 
 	# Separador melodía/percusión
 	var sep_y = header_h + MELODY_ROWS * CELL_H
-	c.draw_line(Vector2(0, sep_y), Vector2(total_w, sep_y), Color(1,1,1,0.4), 2.0)
+	c.draw_line(Vector2(0, sep_y), Vector2(total_w, sep_y), Color(0,0,0,0.3), 2.0)
 
 	# Filas de percusión
 	for pr in range(PERC_ROWS):
@@ -266,7 +266,7 @@ func _on_grid_draw() -> void:
 				c.draw_rect(Rect2(Vector2(x + 1, y + 1), Vector2(CELL_W - 2, CELL_H - 2)),
 					row_color * Color(1,1,1,0.12))
 
-		c.draw_line(Vector2(0, y), Vector2(total_w, y), Color(1,1,1,0.06))
+		c.draw_line(Vector2(0, y), Vector2(total_w, y), Color(0,0,0,0.1))
 
 	# Playhead (columna activa durante reproducción)
 	if current_col >= 0:
@@ -322,6 +322,16 @@ func _on_add_cols() -> void:
 	for row in range(TOTAL_ROWS):
 		for _i in range(8):
 			cells[row].append(false)
+	_update_canvas_size()
+
+func _on_sub_cols() -> void:
+	if num_cols <= 8: return
+	num_cols -= 8
+	for row in range(TOTAL_ROWS):
+		for _i in range(8):
+			cells[row].pop_back()
+	if current_col >= num_cols:
+		current_col = -1
 	_update_canvas_size()
 
 func _on_clear() -> void:

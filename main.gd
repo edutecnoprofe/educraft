@@ -72,6 +72,9 @@ const P_BR = Vector2i(2, 2)
 # ── Nodos de Música ───────────────────────────────────────────
 @onready var music_tab_node = $MarginContainer/VBox/TabContainer/Música
 
+# ── Nodos de Sonidos ──────────────────────────────────────────
+@onready var sounds_tab_node = $MarginContainer/VBox/TabContainer/Sonidos
+
 var anims_data = {
 	"Idle": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
 	"Walk": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
@@ -197,12 +200,13 @@ func _ready() -> void:
 	_apply_theme()
 	btn_test.focus_mode = Control.FOCUS_NONE
 	
-	# ── Tab icons: colorize at runtime so they show on any bg ──
 	_tab_icons_raw = [
 		preload("res://Assets/icons/personaje.png"),
 		preload("res://Assets/icons/fondo.png"),
 		preload("res://Assets/icons/plataformas.png"),
 		preload("res://Assets/icons/objeto.png"),
+		preload("res://Assets/icons/music.png"),
+		preload("res://Assets/icons/sounds.png"),
 	]
 	var tabs = $MarginContainer/VBox/TabContainer
 	for i in _tab_icons_raw.size():
@@ -573,7 +577,20 @@ func _on_btn_test_pressed() -> void:
 			}
 
 	# If nothing loaded, level handles it or uses defaults
-	level.setup(anim_pack, parallax_pack, p_pack, f_pack)
+	# Build sounds pack
+	var s_pack = {}
+	if sounds_tab_node:
+		for skey in ["jump", "coin", "damage"]:
+			var buf = sounds_tab_node.get_sound_buffer(skey)
+			if not buf.is_empty():
+				s_pack[skey] = buf
+
+	# Build music pack
+	var m_pack = {}
+	if music_tab_node:
+		m_pack = music_tab_node.get_music_data()
+
+	level.setup(anim_pack, parallax_pack, p_pack, f_pack, s_pack, m_pack)
 	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
@@ -1195,6 +1212,12 @@ func _on_btn_export_pressed() -> void:
 	if music_tab_node:
 		config["music"] = music_tab_node.get_music_data()
 
+	# Add sounds config
+	if sounds_tab_node:
+		var s_config = sounds_tab_node.get_sounds_data()
+		if not s_config.is_empty():
+			config["sounds"] = s_config
+
 	if config.is_empty():
 		push_warning("ZIP export: no hay datos cargados.")
 		return
@@ -1238,6 +1261,16 @@ func _on_btn_export_pressed() -> void:
 			zipper.start_file("fruit_%s.png" % str(i))
 			zipper.write_file(png_bytes)
 			zipper.close_file()
+
+	# Add sound files
+	if sounds_tab_node:
+		for skey in ["jump", "coin", "damage"]:
+			var sbuf = sounds_tab_node.get_sound_buffer(skey)
+			if not sbuf.is_empty():
+				var sfmt = sounds_tab_node.sounds_data[skey]["format"]
+				zipper.start_file("sound_%s.%s" % [skey, sfmt])
+				zipper.write_file(sbuf)
+				zipper.close_file()
 
 	# Add config.json
 	zipper.start_file("config.json")
@@ -1440,6 +1473,15 @@ func _on_zip_received(args: Array) -> void:
 	# Restore music
 	if config.has("music") and music_tab_node:
 		music_tab_node.load_music_data(config["music"])
+
+	# Restore sounds
+	if config.has("sounds") and sounds_tab_node:
+		for skey in config["sounds"].keys():
+			var sfmt = config["sounds"][skey].get("format", "wav")
+			var sfile = "sound_%s.%s" % [skey, sfmt]
+			var sbytes = reader.read_file(sfile)
+			if not sbytes.is_empty():
+				sounds_tab_node.load_sound_from_buffer(skey, sbytes, sfmt)
 
 	reader.close()
 

@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3 uid="uid://cfa2e3jb1xjjy"]
+[gd_scene load_steps=7 format=3 uid="uid://cfa2e3jb1xjjy"]
 
 [ext_resource type="Script" uid="uid://dr4dmxqduh3p0" path="res://main.gd" id="1_main"]
 [ext_resource type="FontFile" uid="uid://plus_jakarta_bold" path="res://Assets/Fonts/PlusJakartaSans-Bold.ttf" id="2_font_bold"]
 [ext_resource type="FontFile" uid="uid://plus_jakarta_reg" path="res://Assets/Fonts/PlusJakartaSans-Regular.ttf" id="3_font_reg"]
 [ext_resource type="FontFile" uid="uid://be_vietnam_bold" path="res://Assets/Fonts/BeVietnamPro-SemiBold.ttf" id="4_font_vietnam"]
 [ext_resource type="Script" path="res://music_tab.gd" id="5_music_tab"]
+[ext_resource type="Script" path="res://sounds_tab.gd" id="6_sounds_tab"]
 [ext_resource type="Texture2D" uid="uid://icon_educraft" path="res://Assets/icons/EduCraft.png" id="icon_educraft"]
 [ext_resource type="Texture2D" uid="uid://icon_cargar" path="res://Assets/icons/cargar.png" id="icon_cargar"]
 [ext_resource type="Texture2D" uid="uid://icon_cargar2" path="res://Assets/icons/cargar2.png" id="icon_cargar2"]
@@ -1115,3 +1116,9 @@ layout_mode = 2
 visible = false
 theme_override_constants/separation = 12
 script = ExtResource("5_music_tab")
+
+[node name="Sonidos" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer"]
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 12
+script = ExtResource("6_sounds_tab")
