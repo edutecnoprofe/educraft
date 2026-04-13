@@ -1,0 +1,473 @@
+extends VBoxContainer
+## music_tab.gd — Tab "Música" para EduCraft
+## Script completamente autocontenido. No modifica otros tabs.
+## Usa Web Audio API vía JavaScriptBridge para síntesis de sonido 8-bit en web.
+
+# ── Constantes de diseño ──────────────────────────────────────────────────────
+const MELODY_ROWS   := 16   # 2 octavas: C4..B5
+const PERC_ROWS     := 3    # kick, snare, hihat
+const TOTAL_ROWS    := MELODY_ROWS + PERC_ROWS
+const DEFAULT_COLS  := 16
+const CELL_W        := 36
+const CELL_H        := 24
+const LABEL_W       := 64
+
+# Frecuencias en Hz para 2 octavas (C4→B5), de arriba a abajo en la cuadrícula
+const NOTE_FREQS := [
+	1047.0, 988.0, 932.0, 880.0, 831.0, 784.0, 740.0, 698.0,
+	659.0,  622.0, 587.0, 554.0, 523.0, 494.0, 466.0, 440.0
+]
+const NOTE_NAMES := [
+	"C6", "B5", "A#5", "A5", "G#5", "G5", "F#5", "F5",
+	"E5", "D#5", "D5", "C#5", "C5", "B4", "A#4", "A4"
+]
+const PERC_NAMES := ["Kick", "Snare", "Hi-hat"]
+
+# Paleta de colores: cada fila de melodía tiene su color
+const ROW_COLORS := [
+	Color("#FF6B9D"), Color("#FF8C42"), Color("#FFC43D"), Color("#A8E6CF"),
+	Color("#88D8B0"), Color("#56B4D3"), Color("#4D9DE0"), Color("#7B68EE"),
+	Color("#E040FB"), Color("#F06292"), Color("#FF7043"), Color("#FFB300"),
+	Color("#66BB6A"), Color("#26C6DA"), Color("#5C6BC0"), Color("#EC407A")
+]
+const PERC_COLORS := [Color("#9D4EDD"), Color("#C77DFF"), Color("#E0AAFF")]
+const BG_COLOR    := Color("#1A1B2E")
+const GRID_COLOR  := Color("#2D2E4A")
+const ACTIVE_BG   := Color("#252640")
+const HEADER_COLOR:= Color("#151626")
+const TEXT_COLOR  := Color("#CFD1E1")
+const PLAYHEAD_COLOR := Color(1.0, 0.9, 0.2, 0.85)
+
+# ── Estado ────────────────────────────────────────────────────────────────────
+var num_cols := DEFAULT_COLS
+var cells: Array = []      # cells[row][col] = bool
+var bpm    := 120.0
+var playing:= false
+var loop   := true
+var current_col := -1
+var _step_time := 0.0
+var _elapsed   := 0.0
+
+# UI widgets (creados en _ready)
+var _grid_canvas: Control
+var _btn_play: Button
+var _btn_stop: Button
+var _btn_add_cols: Button
+var _lbl_bpm: Label
+var _slider_bpm: HSlider
+var _chk_loop: CheckBox
+
+# ── Inicialización ────────────────────────────────────────────────────────────
+func _ready() -> void:
+	_init_cells()
+	_build_ui()
+	_ensure_audio_js()
+
+func _init_cells() -> void:
+	cells = []
+	for _r in range(TOTAL_ROWS):
+		var row_arr = []
+		for _c in range(num_cols):
+			row_arr.append(false)
+		cells.append(row_arr)
+
+func _build_ui() -> void:
+	# Estilos internos
+	var font_bold = load("res://Assets/Fonts/PlusJakartaSans-Bold.ttf") if ResourceLoader.exists("res://Assets/Fonts/PlusJakartaSans-Bold.ttf") else null
+	var font_reg  = load("res://Assets/Fonts/PlusJakartaSans-Regular.ttf") if ResourceLoader.exists("res://Assets/Fonts/PlusJakartaSans-Regular.ttf") else null
+
+	add_theme_constant_override("separation", 10)
+
+	# ── Título ────────────────────────────────────────────────────────────────
+	var lbl_title := Label.new()
+	lbl_title.text = "🎵 Editor de Música 8-bit"
+	if font_bold: lbl_title.add_theme_font_override("font", font_bold)
+	lbl_title.add_theme_font_size_override("font_size", 16)
+	add_child(lbl_title)
+
+	var lbl_hint := Label.new()
+	lbl_hint.text = "Haz clic en las celdas para activar notas. " + ("▶ para reproducir." if OS.has_feature("web") else "Sonido disponible solo en versión web.")
+	if font_reg: lbl_hint.add_theme_font_override("font", font_reg)
+	lbl_hint.add_theme_font_size_override("font_size", 12)
+	add_child(lbl_hint)
+
+	# ── Barra de controles ────────────────────────────────────────────────────
+	var ctrl_bar := HBoxContainer.new()
+	ctrl_bar.add_theme_constant_override("separation", 12)
+	ctrl_bar.custom_minimum_size = Vector2(0, 48)
+
+	_btn_play = Button.new()
+	_btn_play.text = "▶ Play"
+	_btn_play.custom_minimum_size = Vector2(100, 40)
+	if font_bold: _btn_play.add_theme_font_override("font", font_bold)
+	_btn_play.add_theme_font_size_override("font_size", 14)
+	_btn_play.pressed.connect(_on_play_pressed)
+	_btn_play.focus_mode = Control.FOCUS_NONE
+	ctrl_bar.add_child(_btn_play)
+
+	_btn_stop = Button.new()
+	_btn_stop.text = "■ Stop"
+	_btn_stop.custom_minimum_size = Vector2(100, 40)
+	if font_bold: _btn_stop.add_theme_font_override("font", font_bold)
+	_btn_stop.add_theme_font_size_override("font_size", 14)
+	_btn_stop.pressed.connect(_on_stop_pressed)
+	_btn_stop.focus_mode = Control.FOCUS_NONE
+	ctrl_bar.add_child(_btn_stop)
+
+	_chk_loop = CheckBox.new()
+	_chk_loop.text = "Loop"
+	_chk_loop.button_pressed = true
+	if font_bold: _chk_loop.add_theme_font_override("font", font_bold)
+	_chk_loop.add_theme_font_size_override("font_size", 13)
+	_chk_loop.toggled.connect(func(v): loop = v)
+	ctrl_bar.add_child(_chk_loop)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND
+	ctrl_bar.add_child(spacer)
+
+	_lbl_bpm = Label.new()
+	_lbl_bpm.text = "BPM: 120"
+	if font_bold: _lbl_bpm.add_theme_font_override("font", font_bold)
+	_lbl_bpm.add_theme_font_size_override("font_size", 13)
+	_lbl_bpm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ctrl_bar.add_child(_lbl_bpm)
+
+	_slider_bpm = HSlider.new()
+	_slider_bpm.min_value = 60
+	_slider_bpm.max_value = 200
+	_slider_bpm.step = 1
+	_slider_bpm.value = 120
+	_slider_bpm.custom_minimum_size = Vector2(140, 32)
+	_slider_bpm.focus_mode = Control.FOCUS_NONE
+	_slider_bpm.value_changed.connect(func(v):
+		bpm = v
+		_lbl_bpm.text = "BPM: %d" % int(v)
+	)
+	ctrl_bar.add_child(_slider_bpm)
+
+	var spacer2 := Control.new()
+	spacer2.size_flags_horizontal = Control.SIZE_EXPAND
+	ctrl_bar.add_child(spacer2)
+
+	_btn_add_cols = Button.new()
+	_btn_add_cols.text = "＋ 8 cols"
+	_btn_add_cols.custom_minimum_size = Vector2(90, 40)
+	if font_bold: _btn_add_cols.add_theme_font_override("font", font_bold)
+	_btn_add_cols.add_theme_font_size_override("font_size", 13)
+	_btn_add_cols.pressed.connect(_on_add_cols)
+	_btn_add_cols.focus_mode = Control.FOCUS_NONE
+	ctrl_bar.add_child(_btn_add_cols)
+
+	var btn_clear := Button.new()
+	btn_clear.text = "🧹 Borrar"
+	btn_clear.custom_minimum_size = Vector2(90, 40)
+	if font_bold: btn_clear.add_theme_font_override("font", font_bold)
+	btn_clear.add_theme_font_size_override("font_size", 13)
+	btn_clear.add_theme_color_override("font_color", Color(1.0, 0.5, 0.5))
+	btn_clear.pressed.connect(_on_clear)
+	btn_clear.focus_mode = Control.FOCUS_NONE
+	ctrl_bar.add_child(btn_clear)
+
+	add_child(ctrl_bar)
+
+	# ── ScrollContainer + Lienzo ──────────────────────────────────────────────
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(scroll)
+
+	_grid_canvas = Control.new()
+	_grid_canvas.focus_mode = Control.FOCUS_CLICK
+	scroll.add_child(_grid_canvas)
+
+	_grid_canvas.draw.connect(_on_grid_draw)
+	_grid_canvas.gui_input.connect(_on_grid_input)
+	_update_canvas_size()
+
+func _update_canvas_size() -> void:
+	if _grid_canvas == null: return
+	var w = LABEL_W + num_cols * CELL_W + 4
+	var h = TOTAL_ROWS * CELL_H + 28 + 4   # +28 for col-number header
+	_grid_canvas.custom_minimum_size = Vector2(w, h)
+	_grid_canvas.queue_redraw()
+
+# ── Dibujo de la cuadrícula ───────────────────────────────────────────────────
+func _on_grid_draw() -> void:
+	var c := _grid_canvas
+	var header_h := 28
+	var total_w := LABEL_W + num_cols * CELL_W
+	var total_h := header_h + TOTAL_ROWS * CELL_H
+
+	# Fondo
+	c.draw_rect(Rect2(Vector2.ZERO, Vector2(total_w, total_h)), BG_COLOR)
+
+	# Cabecera de columnas (números de beat)
+	c.draw_rect(Rect2(Vector2(LABEL_W, 0), Vector2(num_cols * CELL_W, header_h)), HEADER_COLOR)
+	var default_font := ThemeDB.fallback_font
+	for col in range(num_cols):
+		var x = LABEL_W + col * CELL_W
+		if (col % 4) == 0:
+			var beat_num = col / 4 + 1
+			c.draw_string(default_font, Vector2(x + 4, header_h - 6), str(beat_num),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TEXT_COLOR)
+		# Línea vertical de beat
+		if (col % 4) == 0 and col > 0:
+			c.draw_line(Vector2(x, 0), Vector2(x, total_h), Color(1,1,1,0.3), 1.5)
+
+	# Filas de melodía
+	for row in range(MELODY_ROWS):
+		var y = header_h + row * CELL_H
+		var row_color: Color = ROW_COLORS[row % ROW_COLORS.size()]
+		var lbl_bg = row_color.darkened(0.55)
+
+		# Etiqueta de nota
+		c.draw_rect(Rect2(Vector2(0, y), Vector2(LABEL_W, CELL_H)), lbl_bg)
+		c.draw_string(default_font, Vector2(6, y + CELL_H - 7), NOTE_NAMES[row],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TEXT_COLOR)
+
+		# Celdas
+		for col in range(num_cols):
+			var x = LABEL_W + col * CELL_W
+			var is_active = cells[row][col]
+			var bg = row_color if is_active else GRID_COLOR
+			if (col % 4) >= 2: bg = bg.darkened(0.08)
+			c.draw_rect(Rect2(Vector2(x + 1, y + 1), Vector2(CELL_W - 2, CELL_H - 2)), bg)
+			if not is_active:
+				c.draw_rect(Rect2(Vector2(x + 1, y + 1), Vector2(CELL_W - 2, CELL_H - 2)),
+					row_color * Color(1,1,1,0.12))
+
+		# Separador de fila
+		c.draw_line(Vector2(0, y), Vector2(total_w, y), Color(1,1,1,0.06))
+
+	# Separador melodía/percusión
+	var sep_y = header_h + MELODY_ROWS * CELL_H
+	c.draw_line(Vector2(0, sep_y), Vector2(total_w, sep_y), Color(1,1,1,0.4), 2.0)
+
+	# Filas de percusión
+	for pr in range(PERC_ROWS):
+		var row = MELODY_ROWS + pr
+		var y = header_h + row * CELL_H
+		var row_color: Color = PERC_COLORS[pr]
+		var lbl_bg = row_color.darkened(0.55)
+
+		c.draw_rect(Rect2(Vector2(0, y), Vector2(LABEL_W, CELL_H)), lbl_bg)
+		c.draw_string(default_font, Vector2(4, y + CELL_H - 7), PERC_NAMES[pr],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, TEXT_COLOR)
+
+		for col in range(num_cols):
+			var x = LABEL_W + col * CELL_W
+			var is_active = cells[row][col]
+			var bg = row_color if is_active else GRID_COLOR
+			if (col % 4) >= 2: bg = bg.darkened(0.08)
+			c.draw_rect(Rect2(Vector2(x + 1, y + 1), Vector2(CELL_W - 2, CELL_H - 2)), bg)
+			if not is_active:
+				c.draw_rect(Rect2(Vector2(x + 1, y + 1), Vector2(CELL_W - 2, CELL_H - 2)),
+					row_color * Color(1,1,1,0.12))
+
+		c.draw_line(Vector2(0, y), Vector2(total_w, y), Color(1,1,1,0.06))
+
+	# Playhead (columna activa durante reproducción)
+	if current_col >= 0:
+		var px = LABEL_W + current_col * CELL_W
+		c.draw_rect(Rect2(Vector2(px, 0), Vector2(CELL_W, total_h)), PLAYHEAD_COLOR * Color(1,1,1,0.18))
+		c.draw_line(Vector2(px, 0), Vector2(px, total_h), PLAYHEAD_COLOR, 2.5)
+
+# ── Input en la cuadrícula ────────────────────────────────────────────────────
+func _on_grid_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var header_h := 28
+		var lx = event.position.x
+		var ly = event.position.y
+		if lx < LABEL_W or ly < header_h: return
+		var col = int((lx - LABEL_W) / CELL_W)
+		var row = int((ly - header_h) / CELL_H)
+		if col < 0 or col >= num_cols or row < 0 or row >= TOTAL_ROWS: return
+		cells[row][col] = not cells[row][col]
+		_grid_canvas.queue_redraw()
+		# Preview del sonido al clicar
+		if cells[row][col]:
+			_play_note_preview(row)
+
+# ── Reproducción ──────────────────────────────────────────────────────────────
+func _process(delta: float) -> void:
+	if not playing: return
+	_elapsed += delta
+	_step_time = 60.0 / bpm / 2.0  # semicorcheas
+	if _elapsed >= _step_time:
+		_elapsed -= _step_time
+		current_col = (current_col + 1) % num_cols
+		if current_col == 0 and not loop:
+			_on_stop_pressed()
+			return
+		_play_column(current_col)
+		_grid_canvas.queue_redraw()
+
+func _on_play_pressed() -> void:
+	playing = true
+	_elapsed = 0.0
+	if current_col < 0: current_col = 0
+	_play_column(current_col)
+	_grid_canvas.queue_redraw()
+
+func _on_stop_pressed() -> void:
+	playing = false
+	current_col = -1
+	_grid_canvas.queue_redraw()
+
+func _on_add_cols() -> void:
+	var old_cols = num_cols
+	num_cols += 8
+	for row in range(TOTAL_ROWS):
+		for _i in range(8):
+			cells[row].append(false)
+	_update_canvas_size()
+
+func _on_clear() -> void:
+	for row in range(TOTAL_ROWS):
+		for col in range(num_cols):
+			cells[row][col] = false
+	_grid_canvas.queue_redraw()
+
+# ── Síntesis de audio (Web Audio API) ────────────────────────────────────────
+func _ensure_audio_js() -> void:
+	if not OS.has_feature("web"): return
+	var js := """
+if (!window._educraft_audio) {
+	window._educraft_audio = {};
+	var AudioCtx = window.AudioContext || window.webkitAudioContext;
+	if (AudioCtx) window._educraft_audio.ctx = new AudioCtx();
+
+	window._educraft_play_tone = function(freq, duration, volume) {
+		var ac = window._educraft_audio.ctx;
+		if (!ac) return;
+		if (ac.state === 'suspended') ac.resume();
+		var osc = ac.createOscillator();
+		var gain = ac.createGain();
+		osc.type = 'square';
+		osc.frequency.setValueAtTime(freq, ac.currentTime);
+		gain.gain.setValueAtTime(volume * 0.18, ac.currentTime);
+		gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+		osc.connect(gain);
+		gain.connect(ac.destination);
+		osc.start(ac.currentTime);
+		osc.stop(ac.currentTime + duration);
+	};
+
+	window._educraft_play_kick = function() {
+		var ac = window._educraft_audio.ctx;
+		if (!ac) return;
+		if (ac.state === 'suspended') ac.resume();
+		var osc = ac.createOscillator();
+		var gain = ac.createGain();
+		osc.type = 'square';
+		osc.frequency.setValueAtTime(150, ac.currentTime);
+		osc.frequency.exponentialRampToValueAtTime(40, ac.currentTime + 0.15);
+		gain.gain.setValueAtTime(0.5, ac.currentTime);
+		gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.2);
+		osc.connect(gain); gain.connect(ac.destination);
+		osc.start(); osc.stop(ac.currentTime + 0.25);
+	};
+
+	window._educraft_play_snare = function() {
+		var ac = window._educraft_audio.ctx;
+		if (!ac) return;
+		if (ac.state === 'suspended') ac.resume();
+		var bufSize = ac.sampleRate * 0.1;
+		var buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+		var data = buf.getChannelData(0);
+		for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+		var src = ac.createBufferSource();
+		src.buffer = buf;
+		var gain = ac.createGain();
+		var filt = ac.createBiquadFilter();
+		filt.type = 'highpass'; filt.frequency.value = 2000;
+		gain.gain.setValueAtTime(0.4, ac.currentTime);
+		gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.12);
+		src.connect(filt); filt.connect(gain); gain.connect(ac.destination);
+		src.start(); src.stop(ac.currentTime + 0.15);
+	};
+
+	window._educraft_play_hihat = function() {
+		var ac = window._educraft_audio.ctx;
+		if (!ac) return;
+		if (ac.state === 'suspended') ac.resume();
+		var bufSize = ac.sampleRate * 0.04;
+		var buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+		var data = buf.getChannelData(0);
+		for (var i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+		var src = ac.createBufferSource();
+		src.buffer = buf;
+		var gain = ac.createGain();
+		var filt = ac.createBiquadFilter();
+		filt.type = 'highpass'; filt.frequency.value = 7000;
+		gain.gain.setValueAtTime(0.25, ac.currentTime);
+		gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.05);
+		src.connect(filt); filt.connect(gain); gain.connect(ac.destination);
+		src.start(); src.stop(ac.currentTime + 0.06);
+	};
+}
+"""
+	JavaScriptBridge.eval(js)
+
+func _play_note_preview(row: int) -> void:
+	if not OS.has_feature("web"): return
+	var dur = 0.18
+	if row < MELODY_ROWS:
+		var freq = NOTE_FREQS[row]
+		JavaScriptBridge.eval("window._educraft_play_tone(%f, %f, 0.8);" % [freq, dur])
+	else:
+		match row - MELODY_ROWS:
+			0: JavaScriptBridge.eval("window._educraft_play_kick();")
+			1: JavaScriptBridge.eval("window._educraft_play_snare();")
+			2: JavaScriptBridge.eval("window._educraft_play_hihat();")
+
+func _play_column(col: int) -> void:
+	if not OS.has_feature("web"): return
+	var step_dur = 60.0 / bpm / 2.0 * 0.85
+	for row in range(MELODY_ROWS):
+		if cells[row][col]:
+			var freq = NOTE_FREQS[row]
+			JavaScriptBridge.eval("window._educraft_play_tone(%f, %f, 0.7);" % [freq, step_dur])
+	for pr in range(PERC_ROWS):
+		var row = MELODY_ROWS + pr
+		if cells[row][col]:
+			match pr:
+				0: JavaScriptBridge.eval("window._educraft_play_kick();")
+				1: JavaScriptBridge.eval("window._educraft_play_snare();")
+				2: JavaScriptBridge.eval("window._educraft_play_hihat();")
+
+# ── API pública para export/import ────────────────────────────────────────────
+func get_music_data() -> Dictionary:
+	var mel_data = []
+	for row in range(MELODY_ROWS):
+		mel_data.append(cells[row].duplicate())
+	var perc_data = []
+	for pr in range(PERC_ROWS):
+		perc_data.append(cells[MELODY_ROWS + pr].duplicate())
+	return {
+		"bpm": bpm,
+		"cols": num_cols,
+		"melody": mel_data,
+		"percussion": perc_data
+	}
+
+func load_music_data(data: Dictionary) -> void:
+	bpm = float(data.get("bpm", 120.0))
+	_slider_bpm.value = bpm
+	_lbl_bpm.text = "BPM: %d" % int(bpm)
+	var new_cols = int(data.get("cols", DEFAULT_COLS))
+	num_cols = new_cols
+	_init_cells()
+	var mel = data.get("melody", [])
+	for row in range(min(mel.size(), MELODY_ROWS)):
+		var row_data = mel[row]
+		for col in range(min(row_data.size(), num_cols)):
+			cells[row][col] = bool(row_data[col])
+	var perc = data.get("percussion", [])
+	for pr in range(min(perc.size(), PERC_ROWS)):
+		var row_data = perc[pr]
+		for col in range(min(row_data.size(), num_cols)):
+			cells[MELODY_ROWS + pr][col] = bool(row_data[col])
+	_update_canvas_size()

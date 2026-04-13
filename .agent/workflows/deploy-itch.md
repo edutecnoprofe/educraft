@@ -1,7 +1,7 @@
-# Deploy to itch.io (Godot HTML5)
 ---
 description: Export Godot project to HTML5, zip it, and deploy to itch.io automatically
 ---
+# Deploy to itch.io (Godot HTML5)
 
 ## Prerequisites (run once manually if not done)
 

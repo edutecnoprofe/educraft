@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://cfa2e3jb1xjjy"]
+[gd_scene load_steps=6 format=3 uid="uid://cfa2e3jb1xjjy"]
 
 [ext_resource type="Script" uid="uid://dr4dmxqduh3p0" path="res://main.gd" id="1_main"]
 [ext_resource type="FontFile" uid="uid://plus_jakarta_bold" path="res://Assets/Fonts/PlusJakartaSans-Bold.ttf" id="2_font_bold"]
 [ext_resource type="FontFile" uid="uid://plus_jakarta_reg" path="res://Assets/Fonts/PlusJakartaSans-Regular.ttf" id="3_font_reg"]
 [ext_resource type="FontFile" uid="uid://be_vietnam_bold" path="res://Assets/Fonts/BeVietnamPro-SemiBold.ttf" id="4_font_vietnam"]
+[ext_resource type="Script" path="res://music_tab.gd" id="5_music_tab"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -1043,3 +1044,9 @@ size_flags_vertical = 3
 [node name="MapCanvasFrutas" type="Control" parent="MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/PanelEditor/ScrollEditorFrutas"]
 custom_minimum_size = Vector2(1000, 800)
 layout_mode = 2
+
+[node name="Música" type="VBoxContainer" parent="MarginContainer/VBox/TabContainer"]
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 12
+script = ExtResource("5_music_tab")

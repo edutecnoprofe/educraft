@@ -19,6 +19,9 @@
 ## Guardado y Carga de Proyectos
 - [ ] **Exportar/Importar Proyecto (ZIP)**: Añadir botones para grabar y cargar el proyecto en formato ZIP. Al grabar, debe descargar un ZIP nombrado `YYYY-MM-DD-HH-MM-JUEGO.zip` que incluya todos los spritesheets subidos y un archivo JSON con la configuración del usuario.
 
+## Música
+- [x] **Editor de Música 8-bit**: Tab tipo Song Maker con 2 octavas de sonidos cuadrados (8-bit) y 3 filas de percusión. Reproducción con BPM configurable.
+
 ## Otros
 - [ ] Optimizar el sistema de carga para archivos muy pesados.
 - [ ] Añadir botón de "Pantalla Completa" más visible.

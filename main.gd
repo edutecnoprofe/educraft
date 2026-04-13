@@ -66,6 +66,9 @@ const P_BR = Vector2i(2, 2)
 @onready var btn_clear_fruits = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/LeftCol/TopBarObjetos/BtnClearFruits
 @onready var btn_spawn_tool = $MarginContainer/VBox/TabContainer/Objetos/HSplitObjetos/LeftCol/ScrollFruits/VBoxFruits/BtnSpawnTool
 
+# ── Nodos de Música ───────────────────────────────────────────
+@onready var music_tab_node = $MarginContainer/VBox/TabContainer/Música
+
 var anims_data = {
 	"Idle": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
 	"Walk": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
@@ -1067,6 +1070,10 @@ func _on_btn_export_pressed() -> void:
 			"map": fruits_map.duplicate()
 		}
 
+	# Add music config
+	if music_tab_node:
+		config["music"] = music_tab_node.get_music_data()
+
 	if config.is_empty():
 		push_warning("ZIP export: no hay datos cargados.")
 		return
@@ -1308,6 +1315,10 @@ func _on_zip_received(args: Array) -> void:
 					fruits_map = new_map
 
 		map_canvas_frutas.queue_redraw()
+
+	# Restore music
+	if config.has("music") and music_tab_node:
+		music_tab_node.load_music_data(config["music"])
 
 	reader.close()
 
