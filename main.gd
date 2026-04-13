@@ -33,6 +33,9 @@ var fruits_counter = 0
 var paint_mode = "spawn" # "spawn" o id en string de la fruta
 var _current_fruit_layer = ""
 
+# ── Icons de tabs (se colorean en runtime para visibilidad) ───
+var _tab_icons_raw: Array[Texture2D] = []
+
 # Atlas coords base-0 (0..2) para el tileset custom 3x3
 const P_TL = Vector2i(0, 0)
 const P_T  = Vector2i(1, 0)
@@ -75,6 +78,27 @@ var anims_data = {
 	"Jump": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
 	"Crouch": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 }
 }
+
+# ── Coloriza una textura al color dado manteniendo el alpha ───────────────
+func _colorize_icon(tex: Texture2D, col: Color) -> ImageTexture:
+	var img := tex.get_image().duplicate()
+	for y in img.get_height():
+		for x in img.get_width():
+			var a: float = img.get_pixel(x, y).a
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	return ImageTexture.create_from_image(img)
+
+# Actualiza los iconos de los tabs con el color correcto según si están seleccionados
+func _update_tab_icon_colors(selected_tab: int) -> void:
+	if _tab_icons_raw.is_empty(): return
+	var tabs = $MarginContainer/VBox/TabContainer
+	# Gris claro = no seleccionado (mismo tono que texto no-focus)
+	# Gris oscuro = seleccionado
+	var col_normal   := Color(0.45, 0.45, 0.5, 1.0)
+	var col_selected := Color(0.12, 0.12, 0.18, 1.0)
+	for i in _tab_icons_raw.size():
+		var col = col_selected if i == selected_tab else col_normal
+		tabs.set_tab_icon(i, _colorize_icon(_tab_icons_raw[i], col))
 
 func _apply_theme() -> void:
 	var theme = Theme.new()
@@ -129,6 +153,8 @@ func _apply_theme() -> void:
 	btn_normal.corner_radius_bottom_right = 24
 	btn_normal.content_margin_top = 12
 	btn_normal.content_margin_bottom = 12
+	btn_normal.content_margin_left = 16
+	btn_normal.content_margin_right = 16
 	theme.set_stylebox("normal", "Button", btn_normal)
 
 	var btn_hover = btn_normal.duplicate()
@@ -162,10 +188,28 @@ func _apply_theme() -> void:
 
 	# Setup background color
 	RenderingServer.set_default_clear_color(bg_color)
+	
+	var icon_title = $MarginContainer/VBox/TopBar/IconTitle
+	if icon_title:
+		icon_title.self_modulate = text_color
 
 func _ready() -> void:
 	_apply_theme()
 	btn_test.focus_mode = Control.FOCUS_NONE
+	
+	# ── Tab icons: colorize at runtime so they show on any bg ──
+	_tab_icons_raw = [
+		preload("res://Assets/icons/personaje.png"),
+		preload("res://Assets/icons/fondo.png"),
+		preload("res://Assets/icons/plataformas.png"),
+		preload("res://Assets/icons/objeto.png"),
+	]
+	var tabs = $MarginContainer/VBox/TabContainer
+	for i in _tab_icons_raw.size():
+		tabs.set_tab_icon_max_width(i, 20)
+	_update_tab_icon_colors(tabs.current_tab)
+	tabs.tab_changed.connect(_update_tab_icon_colors)
+
 	for anim in anims_data.keys():
 		# New unified Personaje tab: Card{anim}/VBox{anim} hierarchy
 		var card_path = "MarginContainer/VBox/TabContainer/Personaje/ScrollPersonaje/AnimGrid/Card" + anim + "/VBox" + anim + "/"
@@ -237,6 +281,12 @@ func _ready() -> void:
 	_add_parallax_layer() # Por defecto una capa
 
 	# ── Plataformas tab nodes ─────────────────────────────────
+	
+	var img_pm_clear = preload("res://Assets/icons/borrar_todas.png").get_image().duplicate()
+	img_pm_clear.resize(28, 28, Image.INTERPOLATE_BILINEAR)
+	btn_clear_platform.icon = _colorize_icon(ImageTexture.create_from_image(img_pm_clear), Color(1, 0.4, 0.4, 1))
+	btn_clear_platform.expand_icon = false
+
 	btn_upload_platform.pressed.connect(func():
 		_upload_mode = "platform"
 		if OS.has_feature("web"):
@@ -263,6 +313,16 @@ func _ready() -> void:
 	map_canvas.custom_minimum_size = Vector2(platform_grid_size.x * platform_cell_px, platform_grid_size.y * platform_cell_px)
 	
 
+	var img_left = preload("res://Assets/icons/izquierda.png").get_image().duplicate()
+	img_left.resize(28, 28, Image.INTERPOLATE_BILINEAR)
+	btn_expand_left.icon = _colorize_icon(ImageTexture.create_from_image(img_left), Color.WHITE)
+	btn_expand_left.expand_icon = false
+	
+	var img_right = preload("res://Assets/icons/derecha.png").get_image().duplicate()
+	img_right.resize(28, 28, Image.INTERPOLATE_BILINEAR)
+	btn_expand_right.icon = _colorize_icon(ImageTexture.create_from_image(img_right), Color.WHITE)
+	btn_expand_right.expand_icon = false
+
 	btn_expand_right.pressed.connect(func(): platform_grid_size.x += 10; _update_canvas_size())
 	btn_expand_left.pressed.connect(func(): 
 		platform_grid_size.x += 10
@@ -278,7 +338,16 @@ func _ready() -> void:
 
 	# ── Objetos tab nodes ─────────────────────────────────────
 	fruit_row_template.visible = false
-	btn_add_fruit.text = "➕ Añadir Objeto"
+	btn_add_fruit.text = " Añadir Objeto"
+	var img_add = preload("res://Assets/icons/objeto.png").get_image().duplicate()
+	img_add.resize(28, 28, Image.INTERPOLATE_BILINEAR)
+	btn_add_fruit.icon = _colorize_icon(ImageTexture.create_from_image(img_add), Color.WHITE)
+	btn_add_fruit.expand_icon = false
+	
+	var img_clr = preload("res://Assets/icons/borrar_todas.png").get_image().duplicate()
+	img_clr.resize(28, 28, Image.INTERPOLATE_BILINEAR)
+	btn_clear_fruits.icon = _colorize_icon(ImageTexture.create_from_image(img_clr), Color(1, 0.4, 0.4, 1))
+	btn_clear_fruits.expand_icon = false
 	btn_add_fruit.pressed.connect(_add_fruit_and_pick)
 	btn_clear_fruits.pressed.connect(func():
 		fruits_map.clear()
@@ -331,7 +400,9 @@ func _add_parallax_layer() -> void:
 	layers_list.add_child(row)
 	
 	var btn_up: Button = row.get_node("BtnUploadLayer")
-	btn_up.text = "📂 Capa " + str(id)
+	btn_up.text = " Capa " + str(id)
+	btn_up.icon = preload("res://Assets/icons/cargar2.png")
+	btn_up.expand_icon = true
 	btn_up.pressed.connect(_on_btn_parallax_upload.bind(id))
 	
 	var slider: HSlider = row.get_node("VBoxSlider/SliderDistanceLayer")
@@ -587,17 +658,67 @@ func _get_autotile(gx: int, gy: int) -> Vector2i:
 	var t = platform_grid.has("%d,%d" % [gx, gy - 1])
 	var b = platform_grid.has("%d,%d" % [gx, gy + 1])
 	
+	# Completamente rodeado
 	if t and b and l and r: return P_C
-	if not t and b and not l and r: return P_TL
-	if not t and b and l and not r: return P_TR
-	if t and not b and not l and r: return P_BL
-	if t and not b and l and not r: return P_BR
+
+	# 3 lados
 	if not t and b and l and r: return P_T
 	if t and not b and l and r: return P_B
 	if t and b and not l and r: return P_L
 	if t and b and l and not r: return P_R
+
+	# Esquinas interiores / 2 lados adyacentes
+	if not t and b and not l and r: return P_TL
+	if not t and b and l and not r: return P_TR
+	if t and not b and not l and r: return P_BL
+	if t and not b and l and not r: return P_BR
 	
-	# Default: center top as per instructions 
+	# Columna suelta (ancho 1)
+	if not l and not r:
+		# Exploramos arriba y abajo para ver si pertenece al lado derecho o izquierdo de un cuerpo mayor
+		var side = 0
+		var cy = gy
+		while platform_grid.has("%d,%d" % [gx, cy]):
+			if platform_grid.has("%d,%d" % [gx - 1, cy]):
+				side = 1
+				break
+			if platform_grid.has("%d,%d" % [gx + 1, cy]):
+				side = -1
+				break
+			cy -= 1
+		if side == 0:
+			cy = gy
+			while platform_grid.has("%d,%d" % [gx, cy]):
+				if platform_grid.has("%d,%d" % [gx - 1, cy]):
+					side = 1
+					break
+				if platform_grid.has("%d,%d" % [gx + 1, cy]):
+					side = -1
+					break
+				cy += 1
+		
+		if t and b:
+			if side == 1: return P_R
+			elif side == -1: return P_L
+			else: return P_C # Columna aislada
+		elif t and not b:
+			if side == 1: return P_BR
+			elif side == -1: return P_BL
+			else: return P_B
+		elif not t and b:
+			if side == 1: return P_TR
+			elif side == -1: return P_TL
+			else: return P_T
+		elif not t and not b:
+			return P_T
+
+	# Fila suelta (alto 1)
+	if not t and not b:
+		if not l and r: return P_TL
+		if l and not r: return P_TR
+		if l and r: return P_T
+	
+	# Fallback (no debería alcanzarse con las reglas completas)
 	return P_T
 	
 func _on_map_gui_input(event: InputEvent) -> void:

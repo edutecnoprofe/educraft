@@ -58,8 +58,17 @@ func _ready():
 				child.queue_free()
 	
 	if get_node_or_null("CanvasLayer"):
+		# Configure back button
+		btn_back.text = " Volver"
+		btn_back.icon = preload("res://Assets/icons/volver.png")
+		btn_back.expand_icon = true
+		
+		# Create and configure zoom button
 		var btn_zoom = Button.new()
-		btn_zoom.text = "🔍 Zoom 0.2x (Zoom Out)"
+		btn_zoom.text = " Zoom 0.2x (Zoom Out)"
+		btn_zoom.icon = preload("res://Assets/icons/zoom_out.png")
+		btn_zoom.expand_icon = true
+		btn_zoom.size = Vector2(200, 40)
 		btn_zoom.position = Vector2(160, 20)
 		btn_zoom.pressed.connect(func():
 			var cam = get_viewport().get_camera_2d()
