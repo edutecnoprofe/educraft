@@ -3,6 +3,7 @@ extends Area2D
 @export var texture: Texture2D
 @export var points: int = 100
 @export var is_hazard: bool = false
+@export var fps: float = 8.0
 
 var anim: AnimatedSprite2D
 var collected: bool = false
@@ -30,7 +31,7 @@ func _setup_animation():
 	var sf = SpriteFrames.new()
 	sf.add_animation("default")
 	sf.set_animation_loop("default", true)
-	sf.set_animation_speed("default", 20)
+	sf.set_animation_speed("default", fps)
 	
 	var h = texture.get_height()
 	var w = texture.get_width()

@@ -528,8 +528,19 @@ func _process_parallax_image(buffer: PackedByteArray, layer: int) -> void:
 
 func _apply_parallax_image(img: Image, layer: int) -> void:
 	if not parallax_data.has(layer): return
-	parallax_data[layer]["img"] = img
-	var tex = ImageTexture.create_from_image(img)
+	var w = img.get_width()
+	var h = img.get_height()
+	var final_img = img
+	# Sprites muy anchos (ratio > 4:3) se incrustan centrados en un canvas 4:3 transparente
+	# para evitar que el preview los muestre a escala enorme
+	if h > 0 and float(w) / float(h) > 4.0 / 3.0:
+		var new_h := int(ceil(float(w) * 3.0 / 4.0))
+		var canvas := Image.create(w, new_h, true, Image.FORMAT_RGBA8)
+		canvas.fill(Color(0.0, 0.0, 0.0, 0.0))
+		canvas.blit_rect(img, Rect2(0, 0, w, h), Vector2i(0, (new_h - h) / 2))
+		final_img = canvas
+	parallax_data[layer]["img"] = final_img
+	var tex = ImageTexture.create_from_image(final_img)
 	parallax_data[layer]["preview"].texture = tex
 	parallax_data[layer]["scroll_rect"].texture = tex
 
@@ -610,7 +621,8 @@ func _on_btn_test_pressed() -> void:
 			f_pack["data"][str(i)] = {
 				"texture": fruits_data[i]["tex"],
 				"points": fruits_data[i]["points"],
-				"is_hazard": fruits_data[i].get("is_hazard", false)
+				"is_hazard": fruits_data[i].get("is_hazard", false),
+				"fps": fruits_data[i].get("fps", 8.0)
 			}
 
 	# If nothing loaded, level handles it or uses defaults
@@ -921,6 +933,29 @@ func _add_fruit() -> String:
 	var chk_ref: CheckBox = row.get_node("VBoxInfo/CheckHazard")
 	chk_ref.add_theme_constant_override("h_separation", 8)
 
+	# Slider de velocidad de animación
+	var hbox_vel := HBoxContainer.new()
+	hbox_vel.add_theme_constant_override("separation", 4)
+	var lbl_vel := Label.new()
+	lbl_vel.text = "Vel: 8"
+	lbl_vel.add_theme_font_size_override("font_size", 12)
+	var slider_vel := HSlider.new()
+	slider_vel.min_value = 1
+	slider_vel.max_value = 24
+	slider_vel.step = 1
+	slider_vel.value = 8
+	slider_vel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider_vel.focus_mode = Control.FOCUS_NONE
+	hbox_vel.add_child(lbl_vel)
+	hbox_vel.add_child(slider_vel)
+	row.get_node("VBoxInfo").add_child(hbox_vel)
+	fruits_data[id]["slider_vel"] = slider_vel
+	fruits_data[id]["lbl_vel"] = lbl_vel
+	slider_vel.value_changed.connect(func(v: float):
+		fruits_data[id]["fps"] = v
+		lbl_vel.text = "Vel: %d" % int(v)
+	)
+
 	return id
 
 func _add_fruit_and_pick() -> void:
@@ -1024,7 +1059,7 @@ func _process_fruit_image(img: Image, id: String) -> void:
 	var w = img.get_width()
 	var h = img.get_height()
 	var f_size = h
-	var num_f = int(w / f_size) if f_size > 0 else 1
+	var num_f = int(round(float(w) / float(f_size))) if f_size > 0 else 1
 	if num_f == 0:
 		f_size = w
 		num_f = 1
@@ -1035,10 +1070,16 @@ func _process_fruit_image(img: Image, id: String) -> void:
 
 	var arr: Array[ImageTexture] = []
 	for i in range(num_f):
-		var region := Rect2(i * f_size, 0, f_size, f_size)
+		var x_off: int = i * f_size
+		var avail_w: int = min(f_size, w - x_off)
+		var region := Rect2(x_off, 0, avail_w, h)
 		var frame_img := img.get_region(region)
+		if avail_w < f_size:
+			var padded := Image.create(f_size, h, true, Image.FORMAT_RGBA8)
+			padded.blit_rect(frame_img, Rect2(0, 0, avail_w, h), Vector2i(0, 0))
+			frame_img = padded
 		arr.append(ImageTexture.create_from_image(frame_img))
-	
+
 	fruits_data[id]["textures"] = arr
 
 	var trect: TextureRect = fruits_data[id]["row"].get_node("BtnSelectFruit/TexFruit")
@@ -1059,11 +1100,11 @@ func _process_image(img: Image, anim: String) -> void:
 	var h := img.get_height()
 
 	var f_size = h
-	var num_f = int(w / f_size) if f_size > 0 else 1
+	var num_f = int(round(float(w) / float(f_size))) if f_size > 0 else 1
 	if num_f == 0:
 		f_size = w
 		num_f = 1
-	
+
 	data["size"] = f_size
 	data["frames"] = num_f
 	data["current"] = 0
@@ -1086,10 +1127,16 @@ func _process_image(img: Image, anim: String) -> void:
 
 	var arr: Array[ImageTexture] = []
 	for i in range(num_f):
-		var region := Rect2(i * f_size, 0, f_size, f_size)
+		var x_off: int = i * f_size
+		var avail_w: int = min(f_size, w - x_off)
+		var region := Rect2(x_off, 0, avail_w, h)
 		var frame_img := img.get_region(region)
+		if avail_w < f_size:
+			var padded := Image.create(f_size, h, true, Image.FORMAT_RGBA8)
+			padded.blit_rect(frame_img, Rect2(0, 0, avail_w, h), Vector2i(0, 0))
+			frame_img = padded
 		arr.append(ImageTexture.create_from_image(frame_img))
-	
+
 	data["textures"] = arr
 	data["anim_frame"].texture = arr[0]
 
@@ -1237,7 +1284,8 @@ func _on_btn_export_pressed() -> void:
 		if fruits_data[i]["img"] != null:
 			f_config[str(i)] = {
 				"points": fruits_data[i]["points"],
-				"is_hazard": fruits_data[i].get("is_hazard", false)
+				"is_hazard": fruits_data[i].get("is_hazard", false),
+				"fps": fruits_data[i].get("fps", 8.0)
 			}
 	if not f_config.is_empty() or not fruits_map.is_empty():
 		config["fruits"] = {
@@ -1495,7 +1543,13 @@ func _on_zip_received(args: Array) -> void:
 					fruits_data[new_id]["points"] = f_config["data"][k].get("points", 100)
 					var spin = fruits_data[new_id]["row"].get_node("VBoxInfo/HBoxPoints/SpinPoints")
 					spin.value = fruits_data[new_id]["points"]
-					
+
+					var fps_val := float(f_config["data"][k].get("fps", 8.0))
+					fruits_data[new_id]["fps"] = fps_val
+					if fruits_data[new_id].has("slider_vel"):
+						fruits_data[new_id]["slider_vel"].value = fps_val
+						fruits_data[new_id]["lbl_vel"].text = "Vel: %d" % int(fps_val)
+
 					var hazard = f_config["data"][k].get("is_hazard", false)
 					fruits_data[new_id]["is_hazard"] = hazard
 					var chk = fruits_data[new_id]["row"].get_node("VBoxInfo/CheckHazard")

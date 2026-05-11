@@ -647,6 +647,7 @@ func _build_fruits():
 			f.texture = f_data[f_id]["texture"]
 			f.points = f_data[f_id]["points"]
 			f.is_hazard = f_data[f_id].get("is_hazard", false)
+			f.fps = f_data[f_id].get("fps", 8.0)
 			# Center in tile cell
 			f.position = Vector2(gx * dpx + dpx/2.0, gy * dpx + dpx/2.0)
 			add_child(f)
