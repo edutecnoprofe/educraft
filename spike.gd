@@ -23,4 +23,4 @@ func _on_body_entered(body: Node2D):
 	if body.name == "Player":
 		var level = get_parent()
 		if level.has_method("kill_player"):
-			level.kill_player()
+			level.kill_player("spike")

@@ -81,7 +81,7 @@ func _on_body_entered(body: Node2D):
 		var level = get_parent()
 		if is_hazard:
 			if level.has_method("kill_player"):
-				level.kill_player()
+				level.kill_player("hazard")
 			return
 
 		collected = true

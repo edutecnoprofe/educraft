@@ -75,6 +75,9 @@ const P_BR = Vector2i(2, 2)
 # ── Nodos de Sonidos ──────────────────────────────────────────
 @onready var sounds_tab_node = $MarginContainer/VBox/TabContainer/Sonidos
 
+# ── Nodos de Eventos ──────────────────────────────────────────
+@onready var eventos_tab_node = $MarginContainer/VBox/TabContainer/Eventos
+
 var anims_data = {
 	"Idle": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
 	"Walk": { "textures": [], "fps": 8.0, "frames": 0, "current": 0, "img": null, "animating": false, "time_accum": 0.0, "size": 0 },
@@ -207,6 +210,7 @@ func _ready() -> void:
 		preload("res://Assets/icons/objeto.png"),
 		preload("res://Assets/icons/music.png"),
 		preload("res://Assets/icons/sounds.png"),
+		preload("res://Assets/icons/jugar.png"),
 	]
 	var tabs = $MarginContainer/VBox/TabContainer
 	for i in _tab_icons_raw.size():
@@ -561,6 +565,7 @@ func _on_btn_flip_pressed(anim: String) -> void:
 	_process_image(flipped, anim)
 
 func _on_btn_test_pressed() -> void:
+	Events.test_level_pressed.emit()
 	margin_main.visible = false
 	var level_scene = preload("res://level_1.tscn")
 	var level = level_scene.instantiate()
@@ -1303,6 +1308,10 @@ func _on_btn_export_pressed() -> void:
 		if not s_config.is_empty():
 			config["sounds"] = s_config
 
+	# Add eventos config
+	if eventos_tab_node:
+		config["eventos"] = eventos_tab_node.get_eventos_data()
+
 	if config.is_empty():
 		push_warning("ZIP export: no hay datos cargados.")
 		return
@@ -1579,6 +1588,10 @@ func _on_zip_received(args: Array) -> void:
 			var sbytes = reader.read_file(sfile)
 			if not sbytes.is_empty():
 				sounds_tab_node.load_sound_from_buffer(skey, sbytes, sfmt)
+
+	# Restore eventos
+	if config.has("eventos") and eventos_tab_node:
+		eventos_tab_node.load_eventos_data(config["eventos"])
 
 	reader.close()
 

@@ -81,11 +81,14 @@ func _physics_process(delta: float) -> void:
 	# Update crouch state using persistent variable to avoid flicker.
 	# Switching collision shapes can briefly break is_on_floor(),
 	# so we only enter/exit crouch based on input, not re-evaluate is_on_floor() every frame.
+	var prev_crouching := is_crouching
 	if Input.is_action_pressed("ui_down") and is_on_floor() and has_crouch:
 		is_crouching = true
 	elif not Input.is_action_pressed("ui_down"):
 		is_crouching = false
 	# If pressing down but not on floor, keep the current state
+	if is_crouching != prev_crouching:
+		Events.crouched.emit(is_crouching)
 
 	var target_anim := "Idle"
 
@@ -106,6 +109,7 @@ func _physics_process(delta: float) -> void:
 			var level = get_parent()
 			if level and level.has_method("_play_sfx"):
 				level._play_sfx("jump")
+			Events.jumped.emit(abs(JUMP_VELOCITY))
 
 	# Horizontal movement
 	var direction := Input.get_axis("ui_left", "ui_right")

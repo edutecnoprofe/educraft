@@ -106,6 +106,75 @@ const engine = new Engine(GODOT_CONFIG);
 		initializing = false;
 	}
 
+	// ── WebSerial bridge (micro:bit v2) ──────────────────────────────────────
+	window._microbit = { port: null, reader: null, writer: null, keepReading: false };
+
+	window.conectarMicrobit = async function() {
+		if (!('serial' in navigator)) {
+			if (window._godot_microbit_cb) window._godot_microbit_cb('ERR:WebSerial no disponible en este navegador (usa Chrome o Edge)');
+			return;
+		}
+		try {
+			var port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0d28 }] });
+			await port.open({ baudRate: 115200 });
+			window._microbit.port = port;
+			window._microbit.keepReading = true;
+
+			var enc = new TextEncoderStream();
+			enc.readable.pipeTo(port.writable);
+			window._microbit.writer = enc.writable.getWriter();
+
+			var dec = new TextDecoderStream();
+			port.readable.pipeTo(dec.writable);
+			window._microbit.reader = dec.readable.getReader();
+
+			if (window._godot_microbit_cb) window._godot_microbit_cb('STATE:CONNECTED');
+
+			var buf = '';
+			(async function readLoop() {
+				try {
+					while (window._microbit.keepReading) {
+						var result = await window._microbit.reader.read();
+						if (result.done) break;
+						buf += result.value;
+						var idx;
+						while ((idx = buf.indexOf('\n')) >= 0) {
+							var line = buf.slice(0, idx).trim();
+							buf = buf.slice(idx + 1);
+							if (line && window._godot_microbit_cb) window._godot_microbit_cb('RX:' + line);
+						}
+					}
+				} catch(e) {
+					if (window._godot_microbit_cb) window._godot_microbit_cb('ERR:' + (e.message || String(e)));
+				} finally {
+					if (window._godot_microbit_cb) window._godot_microbit_cb('STATE:DISCONNECTED');
+				}
+			})();
+
+			navigator.serial.addEventListener('disconnect', function() {
+				if (window._godot_microbit_cb) window._godot_microbit_cb('STATE:DISCONNECTED');
+			});
+		} catch(e) {
+			if (window._godot_microbit_cb) window._godot_microbit_cb('ERR:' + (e.message || String(e)));
+		}
+	};
+
+	window.enviarAMicrobit = async function(text) {
+		if (!window._microbit.writer) return;
+		try { await window._microbit.writer.write(text + '\n'); }
+		catch(e) { if (window._godot_microbit_cb) window._godot_microbit_cb('ERR:' + (e.message || String(e))); }
+	};
+
+	window.desconectarMicrobit = async function() {
+		window._microbit.keepReading = false;
+		try { if (window._microbit.reader) await window._microbit.reader.cancel(); } catch(e) {}
+		try { if (window._microbit.writer) await window._microbit.writer.close(); } catch(e) {}
+		try { if (window._microbit.port)   await window._microbit.port.close();   } catch(e) {}
+		window._microbit = { port: null, reader: null, writer: null, keepReading: false };
+		if (window._godot_microbit_cb) window._godot_microbit_cb('STATE:DISCONNECTED');
+	};
+	// ── Fin WebSerial bridge ──────────────────────────────────────────────────
+
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 	if (missing.length !== 0) {
 		const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';

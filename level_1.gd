@@ -88,6 +88,7 @@ func _ready():
 					cam.zoom = Vector2(0.2, 0.2) # Zoom super lejano
 		)
 		get_node("CanvasLayer").add_child(btn_zoom)
+	Events.level_started.emit()
 
 func _process(delta: float):
 	if _music_playing:
@@ -109,7 +110,7 @@ func _physics_process(delta):
 		floor_y = _platform_pack["floor_y"] * dpx
 	
 	if player.global_position.y > floor_y:
-		kill_player()
+		kill_player("fall")
 
 func _create_ui():
 	var canvas = $CanvasLayer
@@ -163,11 +164,13 @@ func add_points(p: int):
 	_score += p
 	lbl_points.text = "Puntos: %d" % _score
 	_play_sfx("coin")
+	Events.fruit_collected.emit(p, _score, player.global_position)
 
-func kill_player():
+func kill_player(cause: String = "other"):
 	if _is_dying: return
 	_is_dying = true
 	_play_sfx("damage")
+	Events.player_died.emit(cause)
 	player.set_physics_process(false)
 	
 	var tw = create_tween()
@@ -181,7 +184,8 @@ func _restart_level():
 	_is_dying = false
 	_score = 0
 	lbl_points.text = "Puntos: %d" % _score
-	
+	Events.level_restarted.emit()
+
 	for child in get_children():
 		if child.has_method("_setup_animation") and not child.visible: # es una fruta recogida
 			child.show()
@@ -653,4 +657,5 @@ func _build_fruits():
 			add_child(f)
 
 func _on_btn_back_pressed():
+	Events.back_to_menu_pressed.emit()
 	queue_free()
