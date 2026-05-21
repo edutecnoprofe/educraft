@@ -4,6 +4,7 @@ extends Area2D
 @export var points: int = 100
 @export var is_hazard: bool = false
 @export var fps: float = 8.0
+@export var damage: int = 1
 
 var anim: AnimatedSprite2D
 var collected: bool = false
@@ -80,7 +81,9 @@ func _on_body_entered(body: Node2D):
 	if body.name == "Player" and not collected:
 		var level = get_parent()
 		if is_hazard:
-			if level.has_method("kill_player"):
+			if level.has_method("damage_player"):
+				level.damage_player(damage)
+			elif level.has_method("kill_player"):
 				level.kill_player("hazard")
 			return
 

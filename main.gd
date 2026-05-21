@@ -26,6 +26,9 @@ var platform_grid_size := Vector2i(50, 30)
 var platform_spawn := Vector2i(10, 10)
 var platform_cell_px := 16
 
+# ── Personaje ─────────────────────────────────────────────────
+var player_max_health: int = 3
+
 # ── Objetos (Frutas) ──────────────────────────────────────────
 var fruits_data = {}
 var fruits_map = {}
@@ -243,6 +246,30 @@ func _ready() -> void:
 		
 		anims_data[anim]["highlight"].visible = false
 		anims_data[anim]["lbl_advice"].visible = false
+
+	# Health config row at the bottom of the Personaje tab
+	var personaje_tab = $MarginContainer/VBox/TabContainer/Personaje
+	var hbox_health := HBoxContainer.new()
+	hbox_health.add_theme_constant_override("separation", 8)
+	var lbl_health := Label.new()
+	lbl_health.text = "Vida máx.:"
+	var le_health := LineEdit.new()
+	le_health.text = "3"
+	le_health.custom_minimum_size = Vector2(60, 0)
+	le_health.expand_to_text_length = false
+	le_health.text_changed.connect(func(new_text: String):
+		var digits: String = ""
+		for c in new_text:
+			if c >= "0" and c <= "9":
+				digits += c
+		if digits != new_text:
+			le_health.text = digits
+			le_health.caret_column = digits.length()
+		player_max_health = max(1, int(digits) if digits != "" else 1)
+	)
+	hbox_health.add_child(lbl_health)
+	hbox_health.add_child(le_health)
+	personaje_tab.add_child(hbox_health)
 
 	btn_test.pressed.connect(_on_btn_test_pressed)
 	btn_export.pressed.connect(_on_btn_export_pressed)
@@ -684,6 +711,7 @@ func _on_btn_test_pressed() -> void:
 				"texture": fruits_data[i]["tex"],
 				"points": fruits_data[i]["points"],
 				"is_hazard": fruits_data[i].get("is_hazard", false),
+				"damage": fruits_data[i].get("damage", 1),
 				"fps": fruits_data[i].get("fps", 8.0)
 			}
 
@@ -701,7 +729,8 @@ func _on_btn_test_pressed() -> void:
 	if music_tab_node:
 		m_pack = music_tab_node.get_music_data()
 
-	level.setup(anim_pack, parallax_pack, p_pack, f_pack, s_pack, m_pack)
+	var player_cfg: Dictionary = {"max_health": player_max_health}
+	level.setup(anim_pack, parallax_pack, p_pack, f_pack, s_pack, m_pack, player_cfg)
 	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
@@ -963,20 +992,41 @@ func _add_fruit() -> String:
 		"time_accum": 0.0,
 		"points": 100,
 		"is_hazard": false,
+		"damage": 1,
 		"row": row
 	}
-	
+
 	var btn_up: Button = row.get_node("VBoxInfo/BtnUploadFruit")
 	btn_up.pressed.connect(_on_btn_fruit_upload.bind(id))
 	btn_up.visible = false  # La carga se inicia al añadir, no manualmente
-	
+
 	var chk: CheckBox = row.get_node("VBoxInfo/CheckHazard")
 	var hbox_pts: Control = row.get_node("VBoxInfo/HBoxPoints")
+
+	# Damage field (shown when is_hazard=true)
+	var hbox_dmg := HBoxContainer.new()
+	hbox_dmg.visible = false
+	var lbl_dmg := Label.new()
+	lbl_dmg.text = "Daño:"
+	lbl_dmg.add_theme_font_size_override("font_size", 12)
+	var spin_dmg := SpinBox.new()
+	spin_dmg.min_value = 1
+	spin_dmg.max_value = 10
+	spin_dmg.value = 1
+	spin_dmg.step = 1
+	spin_dmg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox_dmg.add_child(lbl_dmg)
+	hbox_dmg.add_child(spin_dmg)
+	row.get_node("VBoxInfo").add_child(hbox_dmg)
+	fruits_data[id]["hbox_dmg"] = hbox_dmg
+
 	chk.toggled.connect(func(v):
 		fruits_data[id]["is_hazard"] = v
 		hbox_pts.visible = not v
+		hbox_dmg.visible = v
 	)
-	
+	spin_dmg.value_changed.connect(func(v: float): fruits_data[id]["damage"] = int(v))
+
 	var spin: SpinBox = row.get_node("VBoxInfo/HBoxPoints/SpinPoints")
 	spin.value_changed.connect(func(v): fruits_data[id]["points"] = int(v))
 	
@@ -1351,6 +1401,7 @@ func _on_btn_export_pressed() -> void:
 			f_config[str(i)] = {
 				"points": fruits_data[i]["points"],
 				"is_hazard": fruits_data[i].get("is_hazard", false),
+				"damage": fruits_data[i].get("damage", 1),
 				"fps": fruits_data[i].get("fps", 8.0)
 			}
 	if not f_config.is_empty() or not fruits_map.is_empty():
@@ -1358,6 +1409,9 @@ func _on_btn_export_pressed() -> void:
 			"data": f_config,
 			"map": fruits_map.duplicate()
 		}
+
+	# Add player config
+	config["player"] = {"max_health": player_max_health}
 
 	# Add music config
 	if music_tab_node:
@@ -1640,6 +1694,14 @@ func _on_zip_received(args: Array) -> void:
 					var chk = fruits_data[new_id]["row"].get_node("VBoxInfo/CheckHazard")
 					chk.button_pressed = hazard
 					fruits_data[new_id]["row"].get_node("VBoxInfo/HBoxPoints").visible = not hazard
+
+					var dmg_val: int = int(f_config["data"][k].get("damage", 1))
+					fruits_data[new_id]["damage"] = dmg_val
+					if fruits_data[new_id].has("hbox_dmg"):
+						fruits_data[new_id]["hbox_dmg"].visible = hazard
+						var spin_dmg: SpinBox = fruits_data[new_id]["hbox_dmg"].get_child(1)
+						if spin_dmg:
+							spin_dmg.value = dmg_val
 					
 					# Re-map IDs in fruits_map since new_id might differ from k
 					var new_map = {}
@@ -1651,6 +1713,19 @@ func _on_zip_received(args: Array) -> void:
 					fruits_map = new_map
 
 		map_canvas_frutas.queue_redraw()
+
+	# Restore player config
+	if config.has("player"):
+		player_max_health = int(config["player"].get("max_health", 3))
+		# Update the LineEdit in the Personaje tab if it exists
+		var personaje_tab = $MarginContainer/VBox/TabContainer/Personaje
+		var last = personaje_tab.get_child_count() - 1
+		if last >= 0:
+			var hbox = personaje_tab.get_child(last)
+			if hbox is HBoxContainer and hbox.get_child_count() >= 2:
+				var le = hbox.get_child(1)
+				if le is LineEdit:
+					le.text = str(player_max_health)
 
 	# Restore music
 	if config.has("music") and music_tab_node:

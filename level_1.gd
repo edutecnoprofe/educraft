@@ -19,6 +19,10 @@ var SpikeClass = preload("res://spike.gd")
 
 var lbl_points: Label
 var fade_rect: ColorRect
+var _health_bar_bg: ColorRect = null
+var _health_bar_fg: ColorRect = null
+var _max_health: int = 3
+var _current_health: int = 3
 var _score: int = 0
 var _is_dying: bool = false
 var _player_start_pos: Vector2
@@ -38,6 +42,8 @@ const SRC = 0
 
 func _ready():
 	btn_back.pressed.connect(_on_btn_back_pressed)
+	Events.player_healed.connect(func(): heal_player(1))
+	Events.player_damaged.connect(func(): damage_player(1))
 	_setup_parallax()
 	_create_ui()
 	_setup_sounds()
@@ -102,13 +108,15 @@ func _process(delta: float):
 
 func _physics_process(delta):
 	if _is_dying: return
-	
+
+	_update_health_bar()
+
 	# Death zone check - usar display_px si hay plataforma custom
 	var floor_y = 1000.0
 	if not _platform_pack.is_empty() and _platform_pack.has("floor_y"):
 		var dpx : int = _platform_pack.get("display_px", _platform_pack.get("tile_size", 16))
 		floor_y = _platform_pack["floor_y"] * dpx
-	
+
 	if player.global_position.y > floor_y:
 		kill_player("fall")
 
@@ -123,6 +131,18 @@ func _create_ui():
 	lbl_points.label_settings = settings
 	lbl_points.position = Vector2(20, 70)
 	canvas.add_child(lbl_points)
+
+	_health_bar_bg = ColorRect.new()
+	_health_bar_bg.color = Color(0.15, 0.15, 0.15, 0.85)
+	_health_bar_bg.size = Vector2(44, 6)
+	_health_bar_bg.z_index = 10
+	canvas.add_child(_health_bar_bg)
+
+	_health_bar_fg = ColorRect.new()
+	_health_bar_fg.color = Color(0.2, 0.85, 0.2, 1.0)
+	_health_bar_fg.size = Vector2(44, 6)
+	_health_bar_fg.z_index = 11
+	canvas.add_child(_health_bar_fg)
 
 	fade_rect = ColorRect.new()
 	fade_rect.color = Color(0, 0, 0, 0)
@@ -169,13 +189,49 @@ func add_points(p: int):
 func kill_player(cause: String = "other"):
 	if _is_dying: return
 	_is_dying = true
+	if _health_bar_bg: _health_bar_bg.hide()
+	if _health_bar_fg: _health_bar_fg.hide()
 	_play_sfx("damage")
 	Events.player_died.emit(cause)
 	player.set_physics_process(false)
-	
+
 	var tw = create_tween()
 	tw.tween_property(fade_rect, "color:a", 1.0, 0.5)
 	tw.tween_callback(_restart_level)
+
+func damage_player(amount: int) -> void:
+	if _is_dying: return
+	_current_health = max(0, _current_health - amount)
+	_update_health_bar()
+	if _current_health <= 0:
+		kill_player("hazard")
+
+func heal_player(amount: int) -> void:
+	if _is_dying: return
+	_current_health = min(_current_health + amount, _max_health)
+	_update_health_bar()
+
+func _update_health_bar() -> void:
+	if _health_bar_bg == null or _health_bar_fg == null: return
+	var canvas_tf: Transform2D = get_viewport().get_canvas_transform()
+	var screen_pos: Vector2 = canvas_tf * player.global_position
+	var bar_w: float = 44.0
+	var bar_h: float = 6.0
+	var bar_x: float = screen_pos.x - bar_w / 2.0
+	var bar_y: float = screen_pos.y - 36.0
+	_health_bar_bg.position = Vector2(bar_x, bar_y)
+	_health_bar_bg.size = Vector2(bar_w, bar_h)
+	_health_bar_fg.position = Vector2(bar_x, bar_y)
+	var ratio: float = 1.0
+	if _max_health > 0:
+		ratio = clamp(float(_current_health) / float(_max_health), 0.0, 1.0)
+	_health_bar_fg.size = Vector2(bar_w * ratio, bar_h)
+	if ratio > 0.6:
+		_health_bar_fg.color = Color(0.2, 0.85, 0.2, 1.0)
+	elif ratio > 0.3:
+		_health_bar_fg.color = Color(0.9, 0.7, 0.0, 1.0)
+	else:
+		_health_bar_fg.color = Color(0.9, 0.2, 0.2, 1.0)
 
 func _restart_level():
 	player.global_position = _player_start_pos
@@ -184,6 +240,10 @@ func _restart_level():
 	_is_dying = false
 	_score = 0
 	lbl_points.text = "Puntos: %d" % _score
+	_current_health = _max_health
+	if _health_bar_bg: _health_bar_bg.show()
+	if _health_bar_fg: _health_bar_fg.show()
+	_update_health_bar()
 	Events.level_restarted.emit()
 
 	for child in get_children():
@@ -199,13 +259,15 @@ func _restart_level():
 
 
 
-func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}, platform_pack: Dictionary = {}, fruit_pack: Dictionary = {}, sounds_pack: Dictionary = {}, music_pack: Dictionary = {}):
+func setup(anim_pack: Dictionary, parallax_pack: Dictionary = {}, platform_pack: Dictionary = {}, fruit_pack: Dictionary = {}, sounds_pack: Dictionary = {}, music_pack: Dictionary = {}, player_config: Dictionary = {}):
 	_anim_pack = anim_pack
 	_parallax_pack = parallax_pack
 	_platform_pack = platform_pack
 	_fruit_pack = fruit_pack
 	_sounds_pack = sounds_pack
 	_music_pack = music_pack
+	_max_health = int(player_config.get("max_health", 3))
+	_current_health = _max_health
 
 # ── Música ───────────────────────────────────────────────────────────────────
 func _setup_music() -> void:
@@ -666,6 +728,7 @@ func _build_fruits():
 			f.texture = f_data[f_id]["texture"]
 			f.points = f_data[f_id]["points"]
 			f.is_hazard = f_data[f_id].get("is_hazard", false)
+			f.damage = int(f_data[f_id].get("damage", 1))
 			f.fps = f_data[f_id].get("fps", 8.0)
 			# Center in tile cell
 			f.position = Vector2(gx * dpx + dpx/2.0, gy * dpx + dpx/2.0)
