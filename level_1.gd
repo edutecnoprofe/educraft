@@ -450,11 +450,16 @@ func _setup_parallax() -> void:
 		p2d.scroll_scale = Vector2(d["speed"], 1.0)
 		
 		# Ajustar el escalado (aleja 2x los fondos como solicitado)
-		var scale_factor = (vp_size.y / th) * 0.5
-		var scaled_w = tw * scale_factor
-		
+		var size_s: float = float(d.get("size_scale", 1.0))
+		var scale_factor: float = (vp_size.y / th) * 0.5 * size_s
+		var scaled_w: float = tw * scale_factor
+
+		var rep_h: bool = bool(d.get("repeat_h", true))
+		var rep_v: bool = bool(d.get("repeat_v", false))
+		var rep_x: float = scaled_w if rep_h else 0.0
+		var rep_y: float = th * scale_factor if rep_v else 0.0
 		# Repetir la textura perfectamente basándose en su nueva anchura escalada
-		p2d.repeat_size = Vector2(scaled_w, 0)
+		p2d.repeat_size = Vector2(rep_x, rep_y)
 		p2d.repeat_times = 4
 		p2d.z_index = -100 + z
 		p2d.scroll_offset = Vector2.ZERO

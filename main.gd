@@ -464,22 +464,65 @@ func _add_parallax_layer() -> void:
 	var preview_tex: TextureRect = row.get_node("PanelPreviewLayer/PreviewLayer")
 	var btn_rm: Button = row.get_node("BtnRemoveLayer")
 	btn_rm.pressed.connect(_remove_parallax_layer.bind(id))
-	
+
+	# Checkboxes Rep.H / Rep.V
+	var vbox_chk := VBoxContainer.new()
+	var chk_h := CheckBox.new()
+	chk_h.text = "Rep. H"
+	chk_h.button_pressed = true
+	var chk_v := CheckBox.new()
+	chk_v.text = "Rep. V"
+	chk_v.button_pressed = false
+	vbox_chk.add_child(chk_h)
+	vbox_chk.add_child(chk_v)
+	row.add_child(vbox_chk)
+
+	# Size slider (vertical)
+	var vbox_size := VBoxContainer.new()
+	var lbl_size_top := Label.new()
+	lbl_size_top.text = "Tam."
+	var slider_size := VSlider.new()
+	slider_size.min_value = 0.2
+	slider_size.max_value = 3.0
+	slider_size.value = 1.0
+	slider_size.step = 0.05
+	slider_size.custom_minimum_size = Vector2(30, 70)
+	var lbl_size_val := Label.new()
+	lbl_size_val.text = "1.00"
+	vbox_size.add_child(lbl_size_top)
+	vbox_size.add_child(slider_size)
+	vbox_size.add_child(lbl_size_val)
+	row.add_child(vbox_size)
+
+	# Keep remove button at the end
+	row.move_child(btn_rm, row.get_child_count() - 1)
+
+	chk_h.toggled.connect(_on_parallax_repeat_h_changed.bind(id))
+	chk_v.toggled.connect(_on_parallax_repeat_v_changed.bind(id))
+	slider_size.value_changed.connect(_on_parallax_size_changed.bind(id))
+
 	# Create scrolling preview inside the PreviewRoot
 	var scroll_preview1 = TextureRect.new()
 	scroll_preview1.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	scroll_preview1.stretch_mode = TextureRect.STRETCH_TILE
 	preview_root.add_child(scroll_preview1)
-	
+
 	parallax_data[id] = {
 		"distance": 0.5,
 		"y_offset": 0.0,
+		"repeat_h": true,
+		"repeat_v": false,
+		"size_scale": 1.0,
 		"img": null,
 		"row": row,
 		"slider": slider,
 		"lbl_dist": lbl_dist,
 		"preview": preview_tex,
-		"scroll_rect": scroll_preview1
+		"scroll_rect": scroll_preview1,
+		"chk_h": chk_h,
+		"chk_v": chk_v,
+		"slider_size": slider_size,
+		"lbl_size_val": lbl_size_val
 	}
 	_update_scroll_preview_order()
 
@@ -522,6 +565,17 @@ func _on_parallax_dist_changed(value: float, layer: int) -> void:
 
 func _on_parallax_offset_changed(value: float, layer: int) -> void:
 	parallax_data[layer]["y_offset"] = value
+
+func _on_parallax_repeat_h_changed(value: bool, layer: int) -> void:
+	parallax_data[layer]["repeat_h"] = value
+
+func _on_parallax_repeat_v_changed(value: bool, layer: int) -> void:
+	parallax_data[layer]["repeat_v"] = value
+
+func _on_parallax_size_changed(value: float, layer: int) -> void:
+	parallax_data[layer]["size_scale"] = value
+	if parallax_data[layer].has("lbl_size_val"):
+		parallax_data[layer]["lbl_size_val"].text = "%.2f" % value
 
 func _process_parallax_image(buffer: PackedByteArray, layer: int) -> void:
 	var img = Image.new()
@@ -587,7 +641,10 @@ func _on_btn_test_pressed() -> void:
 			parallax_pack[i] = {
 				"texture": ImageTexture.create_from_image(parallax_data[i]["img"]),
 				"speed": 1.0 - parallax_data[i]["distance"],
-				"y_offset": parallax_data[i]["y_offset"]
+				"y_offset": parallax_data[i]["y_offset"],
+				"repeat_h": parallax_data[i].get("repeat_h", true),
+				"repeat_v": parallax_data[i].get("repeat_v", false),
+				"size_scale": parallax_data[i].get("size_scale", 1.0)
 			}
 			
 	# Añadimos config global dentro del dict del parallax bajo una clave string (las num son las capas)
@@ -1196,8 +1253,9 @@ func _process(delta: float) -> void:
 					var tw = float(r.texture.get_width())
 					var th = float(r.texture.get_height())
 					if tw > 0 and th > 0:
-						var preview_scale = preview_h / th
-						var sw = tw * preview_scale
+						var size_scale: float = d.get("size_scale", 1.0)
+						var preview_scale: float = (preview_h / th) * size_scale
+						var sw: float = tw * preview_scale
 						
 						# Set unscaled internal size large enough to tile seamlessly
 						r.size = Vector2((preview_w / preview_scale) + tw, th)
@@ -1256,7 +1314,10 @@ func _on_btn_export_pressed() -> void:
 		if parallax_data[i]["img"] != null:
 			px_config[str(i)] = {
 				"distance": parallax_data[i]["distance"],
-				"y_offset": parallax_data[i]["y_offset"]
+				"y_offset": parallax_data[i]["y_offset"],
+				"repeat_h": parallax_data[i].get("repeat_h", true),
+				"repeat_v": parallax_data[i].get("repeat_v", false),
+				"size_scale": parallax_data[i].get("size_scale", 1.0)
 			}
 	px_config["_global_colors"] = {
 		"top": parallax_color_top.to_html(),
@@ -1513,6 +1574,21 @@ func _on_zip_received(args: Array) -> void:
 				slider_off.value = y_off
 				if parallax_data[new_id]["scroll_rect"]:
 					parallax_data[new_id]["scroll_rect"].position.y = y_off
+
+				var rep_h: bool = bool(px[key].get("repeat_h", true))
+				var rep_v: bool = bool(px[key].get("repeat_v", false))
+				var size_sc: float = float(px[key].get("size_scale", 1.0))
+				parallax_data[new_id]["repeat_h"] = rep_h
+				parallax_data[new_id]["repeat_v"] = rep_v
+				parallax_data[new_id]["size_scale"] = size_sc
+				if parallax_data[new_id].has("chk_h"):
+					parallax_data[new_id]["chk_h"].button_pressed = rep_h
+				if parallax_data[new_id].has("chk_v"):
+					parallax_data[new_id]["chk_v"].button_pressed = rep_v
+				if parallax_data[new_id].has("slider_size"):
+					parallax_data[new_id]["slider_size"].value = size_sc
+				if parallax_data[new_id].has("lbl_size_val"):
+					parallax_data[new_id]["lbl_size_val"].text = "%.2f" % size_sc
 		_update_scroll_preview_order()
 
 	# Restore platform
