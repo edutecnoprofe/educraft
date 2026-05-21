@@ -712,6 +712,8 @@ func _on_btn_test_pressed() -> void:
 				"points": fruits_data[i]["points"],
 				"is_hazard": fruits_data[i].get("is_hazard", false),
 				"damage": fruits_data[i].get("damage", 1),
+				"is_healer": fruits_data[i].get("is_healer", false),
+				"heal_amount": fruits_data[i].get("heal_amount", 1),
 				"fps": fruits_data[i].get("fps", 8.0)
 			}
 
@@ -993,17 +995,32 @@ func _add_fruit() -> String:
 		"points": 100,
 		"is_hazard": false,
 		"damage": 1,
+		"is_healer": false,
+		"heal_amount": 1,
 		"row": row
 	}
 
 	var btn_up: Button = row.get_node("VBoxInfo/BtnUploadFruit")
 	btn_up.pressed.connect(_on_btn_fruit_upload.bind(id))
-	btn_up.visible = false  # La carga se inicia al añadir, no manualmente
+	btn_up.visible = false
 
-	var chk: CheckBox = row.get_node("VBoxInfo/CheckHazard")
+	# Hide original CheckHazard; replace with OptionButton
+	var chk_orig: CheckBox = row.get_node("VBoxInfo/CheckHazard")
+	chk_orig.hide()
+
 	var hbox_pts: Control = row.get_node("VBoxInfo/HBoxPoints")
+	var vbox_info: VBoxContainer = row.get_node("VBoxInfo")
 
-	# Damage field (shown when is_hazard=true)
+	var opt_type := OptionButton.new()
+	opt_type.add_item("Normal")
+	opt_type.add_item("Peligroso")
+	opt_type.add_item("Curador")
+	opt_type.select(0)
+	vbox_info.add_child(opt_type)
+	vbox_info.move_child(opt_type, 2)  # after BtnUploadFruit + CheckHazard, before HBoxPoints
+	fruits_data[id]["opt_type"] = opt_type
+
+	# Damage field (Peligroso)
 	var hbox_dmg := HBoxContainer.new()
 	hbox_dmg.visible = false
 	var lbl_dmg := Label.new()
@@ -1017,15 +1034,35 @@ func _add_fruit() -> String:
 	spin_dmg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox_dmg.add_child(lbl_dmg)
 	hbox_dmg.add_child(spin_dmg)
-	row.get_node("VBoxInfo").add_child(hbox_dmg)
+	vbox_info.add_child(hbox_dmg)
 	fruits_data[id]["hbox_dmg"] = hbox_dmg
 
-	chk.toggled.connect(func(v):
-		fruits_data[id]["is_hazard"] = v
-		hbox_pts.visible = not v
-		hbox_dmg.visible = v
+	# Heal field (Curador)
+	var hbox_heal := HBoxContainer.new()
+	hbox_heal.visible = false
+	var lbl_heal := Label.new()
+	lbl_heal.text = "Cura:"
+	lbl_heal.add_theme_font_size_override("font_size", 12)
+	var spin_heal := SpinBox.new()
+	spin_heal.min_value = 1
+	spin_heal.max_value = 10
+	spin_heal.value = 1
+	spin_heal.step = 1
+	spin_heal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox_heal.add_child(lbl_heal)
+	hbox_heal.add_child(spin_heal)
+	vbox_info.add_child(hbox_heal)
+	fruits_data[id]["hbox_heal"] = hbox_heal
+
+	opt_type.item_selected.connect(func(idx: int):
+		fruits_data[id]["is_hazard"] = (idx == 1)
+		fruits_data[id]["is_healer"] = (idx == 2)
+		hbox_pts.visible = (idx == 0)
+		hbox_dmg.visible = (idx == 1)
+		hbox_heal.visible = (idx == 2)
 	)
 	spin_dmg.value_changed.connect(func(v: float): fruits_data[id]["damage"] = int(v))
+	spin_heal.value_changed.connect(func(v: float): fruits_data[id]["heal_amount"] = int(v))
 
 	var spin: SpinBox = row.get_node("VBoxInfo/HBoxPoints/SpinPoints")
 	spin.value_changed.connect(func(v): fruits_data[id]["points"] = int(v))
@@ -1040,10 +1077,6 @@ func _add_fruit() -> String:
 	
 	var btn_rm: Button = row.get_node("BtnRemoveFruit")
 	btn_rm.pressed.connect(_remove_fruit.bind(id))
-
-	# Añadir margen visual al checkbox para separarlo
-	var chk_ref: CheckBox = row.get_node("VBoxInfo/CheckHazard")
-	chk_ref.add_theme_constant_override("h_separation", 8)
 
 	# Slider de velocidad de animación
 	var hbox_vel := HBoxContainer.new()
@@ -1402,6 +1435,8 @@ func _on_btn_export_pressed() -> void:
 				"points": fruits_data[i]["points"],
 				"is_hazard": fruits_data[i].get("is_hazard", false),
 				"damage": fruits_data[i].get("damage", 1),
+				"is_healer": fruits_data[i].get("is_healer", false),
+				"heal_amount": fruits_data[i].get("heal_amount", 1),
 				"fps": fruits_data[i].get("fps", 8.0)
 			}
 	if not f_config.is_empty() or not fruits_map.is_empty():
@@ -1689,19 +1724,32 @@ func _on_zip_received(args: Array) -> void:
 						fruits_data[new_id]["slider_vel"].value = fps_val
 						fruits_data[new_id]["lbl_vel"].text = "Vel: %d" % int(fps_val)
 
-					var hazard = f_config["data"][k].get("is_hazard", false)
+					var hazard: bool = bool(f_config["data"][k].get("is_hazard", false))
+					var healer: bool = bool(f_config["data"][k].get("is_healer", false))
 					fruits_data[new_id]["is_hazard"] = hazard
-					var chk = fruits_data[new_id]["row"].get_node("VBoxInfo/CheckHazard")
-					chk.button_pressed = hazard
-					fruits_data[new_id]["row"].get_node("VBoxInfo/HBoxPoints").visible = not hazard
+					fruits_data[new_id]["is_healer"] = healer
+					var ftype_idx: int = 0
+					if hazard: ftype_idx = 1
+					elif healer: ftype_idx = 2
+					if fruits_data[new_id].has("opt_type"):
+						fruits_data[new_id]["opt_type"].select(ftype_idx)
+					fruits_data[new_id]["row"].get_node("VBoxInfo/HBoxPoints").visible = (ftype_idx == 0)
+					if fruits_data[new_id].has("hbox_dmg"):
+						fruits_data[new_id]["hbox_dmg"].visible = (ftype_idx == 1)
+					if fruits_data[new_id].has("hbox_heal"):
+						fruits_data[new_id]["hbox_heal"].visible = (ftype_idx == 2)
 
 					var dmg_val: int = int(f_config["data"][k].get("damage", 1))
 					fruits_data[new_id]["damage"] = dmg_val
 					if fruits_data[new_id].has("hbox_dmg"):
-						fruits_data[new_id]["hbox_dmg"].visible = hazard
 						var spin_dmg: SpinBox = fruits_data[new_id]["hbox_dmg"].get_child(1)
-						if spin_dmg:
-							spin_dmg.value = dmg_val
+						if spin_dmg: spin_dmg.value = dmg_val
+
+					var heal_val: int = int(f_config["data"][k].get("heal_amount", 1))
+					fruits_data[new_id]["heal_amount"] = heal_val
+					if fruits_data[new_id].has("hbox_heal"):
+						var spin_heal: SpinBox = fruits_data[new_id]["hbox_heal"].get_child(1)
+						if spin_heal: spin_heal.value = heal_val
 					
 					# Re-map IDs in fruits_map since new_id might differ from k
 					var new_map = {}

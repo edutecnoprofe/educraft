@@ -25,6 +25,8 @@ var _max_health: int = 3
 var _current_health: int = 3
 var _score: int = 0
 var _is_dying: bool = false
+var _invincible_timer: float = 0.0
+const INVINCIBLE_DURATION: float = 2.0
 var _player_start_pos: Vector2
 var _audio_players := {}  # key -> AudioStreamPlayer
 
@@ -111,6 +113,13 @@ func _physics_process(delta):
 
 	_update_health_bar()
 
+	if _invincible_timer > 0.0:
+		_invincible_timer -= delta
+		player.modulate.a = 1.0 if int(_invincible_timer * 10) % 2 == 0 else 0.25
+		if _invincible_timer <= 0.0:
+			_invincible_timer = 0.0
+			player.modulate.a = 1.0
+
 	# Death zone check - usar display_px si hay plataforma custom
 	var floor_y = 1000.0
 	if not _platform_pack.is_empty() and _platform_pack.has("floor_y"):
@@ -189,6 +198,8 @@ func add_points(p: int):
 func kill_player(cause: String = "other"):
 	if _is_dying: return
 	_is_dying = true
+	_invincible_timer = 0.0
+	player.modulate.a = 1.0
 	if _health_bar_bg: _health_bar_bg.hide()
 	if _health_bar_fg: _health_bar_fg.hide()
 	_play_sfx("damage")
@@ -201,7 +212,9 @@ func kill_player(cause: String = "other"):
 
 func damage_player(amount: int) -> void:
 	if _is_dying: return
+	if _invincible_timer > 0.0: return
 	_current_health = max(0, _current_health - amount)
+	_invincible_timer = INVINCIBLE_DURATION
 	_update_health_bar()
 	if _current_health <= 0:
 		kill_player("hazard")
@@ -241,6 +254,8 @@ func _restart_level():
 	_score = 0
 	lbl_points.text = "Puntos: %d" % _score
 	_current_health = _max_health
+	_invincible_timer = 0.0
+	player.modulate.a = 1.0
 	if _health_bar_bg: _health_bar_bg.show()
 	if _health_bar_fg: _health_bar_fg.show()
 	_update_health_bar()
@@ -729,6 +744,8 @@ func _build_fruits():
 			f.points = f_data[f_id]["points"]
 			f.is_hazard = f_data[f_id].get("is_hazard", false)
 			f.damage = int(f_data[f_id].get("damage", 1))
+			f.is_healer = f_data[f_id].get("is_healer", false)
+			f.heal_amount = int(f_data[f_id].get("heal_amount", 1))
 			f.fps = f_data[f_id].get("fps", 8.0)
 			# Center in tile cell
 			f.position = Vector2(gx * dpx + dpx/2.0, gy * dpx + dpx/2.0)

@@ -5,6 +5,8 @@ extends Area2D
 @export var is_hazard: bool = false
 @export var fps: float = 8.0
 @export var damage: int = 1
+@export var is_healer: bool = false
+@export var heal_amount: int = 1
 
 var anim: AnimatedSprite2D
 var collected: bool = false
@@ -88,20 +90,24 @@ func _on_body_entered(body: Node2D):
 			return
 
 		collected = true
-		if level.has_method("add_points"):
-			level.add_points(points)
-		
-		_spawn_floating_text()
+		if is_healer:
+			if level.has_method("heal_player"):
+				level.heal_player(heal_amount)
+			_spawn_floating_text("+%d" % heal_amount, Color(0.3, 1.0, 0.4))
+		else:
+			if level.has_method("add_points"):
+				level.add_points(points)
+			_spawn_floating_text(str(points), Color(1.0, 1.0, 0.0))
+
 		
 		hide()
 		set_deferred("monitoring", false)
 		
-func _spawn_floating_text():
+func _spawn_floating_text(text: String = "", color: Color = Color(1, 1, 0)):
 	var lbl = Label.new()
-	lbl.text = str(points)
-	# Label settings
+	lbl.text = text if text != "" else str(points)
 	var settings = LabelSettings.new()
-	settings.font_color = Color(1, 1, 0)
+	settings.font_color = color
 	settings.outline_color = Color(0, 0, 0)
 	settings.outline_size = 4
 	settings.font_size = 16
