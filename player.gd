@@ -9,6 +9,7 @@ const JUMP_VELOCITY = -400.0
 
 var gravity = ProjectSettings.get_setting("physics/2d/default_gravity")
 var is_crouching: bool = false
+var sprite_top_local_y: float = -45.0  # Y local del tope del sprite más alto
 
 func _ready() -> void:
 	if gravity == null:
@@ -73,6 +74,17 @@ func _fit_sprite_to_collision() -> void:
 	# We want the bottom of the sprite to sit at col_bottom_y.
 	# Sprite center Y = col_bottom_y - col_height/2
 	anim.position.y = col_bottom_y - col_height / 2.0
+
+	# Buscar la frame más alta entre TODAS las animaciones para saber
+	# dónde queda el tope visual máximo del sprite (coordenadas locales del player).
+	var max_frame_h: float = tex_h
+	var frames2 := anim.sprite_frames
+	for anim_name in frames2.get_animation_names():
+		for fi in range(frames2.get_frame_count(anim_name)):
+			var t = frames2.get_frame_texture(anim_name, fi)
+			if t != null:
+				max_frame_h = max(max_frame_h, float(t.get_height()))
+	sprite_top_local_y = anim.position.y - (max_frame_h * s) / 2.0
 
 func _physics_process(delta: float) -> void:
 	var has_crouch = anim.sprite_frames != null and anim.sprite_frames.has_animation("Crouch")

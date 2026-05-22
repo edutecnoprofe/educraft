@@ -254,7 +254,10 @@ func _update_health_bar() -> void:
 	var bar_w: float = 44.0
 	var bar_h: float = 6.0
 	var bar_x: float = screen_pos.x - bar_w / 2.0
-	var bar_y: float = screen_pos.y - 36.0
+	# Convertir el tope del sprite (espacio local) a pantalla para situar la barra encima
+	var sprite_top_world := Vector2(player.global_position.x,
+			player.global_position.y + player.sprite_top_local_y)
+	var bar_y: float = (canvas_tf * sprite_top_world).y - bar_h - 2.0
 	_health_bar_bg.position = Vector2(bar_x, bar_y)
 	_health_bar_bg.size = Vector2(bar_w, bar_h)
 	_health_bar_fg.position = Vector2(bar_x, bar_y)
