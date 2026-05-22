@@ -20,12 +20,15 @@ const EVENT_DEFAULTS := {
 # ── Constantes: acciones del juego (micro:bit → juego) ───────────────────────
 const ACTIONS_IDS := [
 	"", "ui_accept", "ui_up", "ui_left", "ui_right", "ui_down",
-	"game_restart", "game_heal", "game_damage", "game_points"
+	"game_restart", "game_heal", "game_damage", "game_points", "game_stop"
 ]
 const ACTIONS_LBLS := [
 	"Ninguna", "Saltar (Espacio)", "Saltar (Arriba)", "Izquierda", "Derecha", "Agacharse",
-	"Reiniciar nivel", "Curar", "Recibir daño", "Marcar puntos"
+	"Reiniciar nivel", "Curar", "Recibir daño", "Marcar puntos", "Parar movimiento"
 ]
+
+# Acciones que se mantienen pulsadas hasta recibir game_stop
+const CONTINUOUS_ACTIONS := ["ui_left", "ui_right", "ui_down"]
 
 const DEFAULT_PAIRS := [
 	{"keyword": "A", "action": "ui_accept"},
@@ -34,10 +37,11 @@ const DEFAULT_PAIRS := [
 const LOG_MAX := 30
 
 # ── Estado ────────────────────────────────────────────────────────────────────
-var _keywords    := {}
-var _connected   := false
-var _log_lines   := []
-var _js_callback = null
+var _keywords      := {}
+var _connected     := false
+var _log_lines     := []
+var _js_callback   = null
+var _held_actions  := []
 
 # ── UI refs ───────────────────────────────────────────────────────────────────
 var _btn_conectar : Button        = null
@@ -348,12 +352,24 @@ func _execute_action(action_id: String) -> void:
 			Events.player_damaged.emit()
 		"game_points":
 			Events.points_added.emit(100)
+		"game_stop":
+			_release_all_held()
 		_:
-			Input.action_press(action_id)
-			call_deferred("_release_input", action_id)
+			if action_id in CONTINUOUS_ACTIONS:
+				if action_id not in _held_actions:
+					_held_actions.append(action_id)
+				Input.action_press(action_id)
+			else:
+				Input.action_press(action_id)
+				call_deferred("_release_input", action_id)
 
 func _release_input(action_id: String) -> void:
 	Input.action_release(action_id)
+
+func _release_all_held() -> void:
+	for a in _held_actions:
+		Input.action_release(a)
+	_held_actions.clear()
 
 # ── Conexión micro:bit ────────────────────────────────────────────────────────
 
@@ -382,6 +398,8 @@ func _on_conectar_pressed() -> void:
 
 func _on_state_change(state: String) -> void:
 	_connected = (state == "CONNECTED")
+	if not _connected:
+		_release_all_held()
 	if _lbl_estado:
 		_lbl_estado.text = "Conectado" if _connected else "Desconectado"
 	if _btn_conectar:

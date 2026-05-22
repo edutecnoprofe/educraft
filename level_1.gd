@@ -23,6 +23,7 @@ var _health_bar_bg: ColorRect = null
 var _health_bar_fg: ColorRect = null
 var _max_health: int = 3
 var _current_health: int = 3
+var _moving_platforms_state: Array = []  # [{body, pos_a, pos_b, t, dir}]
 var _score: int = 0
 var _is_dying: bool = false
 var _invincible_timer: float = 0.0
@@ -65,7 +66,12 @@ func _ready():
 		_player_start_pos = player.global_position
 		
 	_build_level()
-	
+
+	# Layer 1|2 so fruits/spikes (mask=1) still detect the player,
+	# and moving platforms (mask=2) can push it without touching TileMapLayer (layer 1).
+	player.collision_layer = 1 | 2
+	player.collision_mask  = 1 | 4
+
 	if _platform_pack.is_empty() and _fruit_pack.is_empty():
 		_replace_placeholders()
 	else:
@@ -110,6 +116,23 @@ func _process(delta: float):
 
 func _physics_process(delta):
 	if _is_dying: return
+
+	# sync_to_physics=true lets Godot compute velocity from position change,
+	# so move_and_slide() on the player automatically picks up floor velocity.
+	var mp_speed = 80.0
+	for mp in _moving_platforms_state:
+		if not is_instance_valid(mp["body"]): continue
+		var ab: Vector2 = mp["pos_b"] - mp["pos_a"]
+		var dist: float = ab.length()
+		if dist < 1.0: continue
+		mp["t"] += mp["dir"] * (mp_speed / dist) * delta
+		if mp["t"] >= 1.0:
+			mp["t"] = 1.0
+			mp["dir"] = -1.0
+		elif mp["t"] <= 0.0:
+			mp["t"] = 0.0
+			mp["dir"] = 1.0
+		mp["body"].global_position = mp["pos_a"].lerp(mp["pos_b"], mp["t"])
 
 	_update_health_bar()
 
@@ -606,12 +629,59 @@ func _build_tileset():
 	var ts = 16
 	if not _platform_pack.is_empty() and _platform_pack.has("tile_size"):
 		ts = _platform_pack["tile_size"]
-		
+
 	tileset.tile_size = Vector2i(ts, ts)
 	tileset.add_physics_layer()
 	tileset.set_physics_layer_collision_layer(0, 1)
 	tileset.set_physics_layer_collision_mask(0, 1)
 
+	var custom_coords = [
+		Vector2i(0,0), Vector2i(1,0), Vector2i(2,0),
+		Vector2i(0,1), Vector2i(1,1), Vector2i(2,1),
+		Vector2i(0,2), Vector2i(1,2), Vector2i(2,2)
+	]
+
+	# New multi-texture format
+	if not _platform_pack.is_empty() and _platform_pack.has("textures") and not _platform_pack["textures"].is_empty():
+		var textures_dict = _platform_pack["textures"]
+		for src_id_key in textures_dict.keys():
+			var src_id = int(src_id_key)
+			var src_img: Image = textures_dict[src_id_key]
+			var src_ts = src_img.get_width() / 3
+			var src_atlas := TileSetAtlasSource.new()
+			src_atlas.texture = ImageTexture.create_from_image(src_img)
+			src_atlas.texture_region_size = Vector2i(src_ts, src_ts)
+			for c in custom_coords:
+				src_atlas.create_tile(c)
+			tileset.add_source(src_atlas, src_id)  # must be added before collision polygons can be set
+			for c in custom_coords:
+				var region = Rect2i(c.x * src_ts, c.y * src_ts, src_ts, src_ts)
+				var tile_img = Image.create(src_ts, src_ts, false, Image.FORMAT_RGBA8)
+				tile_img.blit_rect(src_img, region, Vector2i.ZERO)
+				var bitmap = BitMap.new()
+				bitmap.create_from_image_alpha(tile_img)
+				var polys = bitmap.opaque_to_polygons(Rect2i(0, 0, src_ts, src_ts), 2.0)
+				var td = src_atlas.get_tile_data(c, 0)
+				if polys.size() > 0:
+					for p in polys:
+						var centered_poly = PackedVector2Array()
+						for pt in p:
+							centered_poly.append(pt - Vector2(src_ts / 2.0, src_ts / 2.0))
+						td.add_collision_polygon(0)
+						var p_idx = td.get_collision_polygons_count(0) - 1
+						td.set_collision_polygon_points(0, p_idx, centered_poly)
+
+		tilemap.tile_set = tileset
+		tilemap.collision_layer = 1
+		tilemap.collision_mask = 1
+		if _platform_pack.has("display_px") and _platform_pack.has("tile_size"):
+			var dpx: float = float(_platform_pack["display_px"])
+			var real_ts: float = float(_platform_pack["tile_size"])
+			if real_ts > 0:
+				tilemap.scale = Vector2(dpx / real_ts, dpx / real_ts)
+		return
+
+	# Legacy single-texture or hardcoded fallback
 	var atlas := TileSetAtlasSource.new()
 	var tex = null
 	if not _platform_pack.is_empty() and _platform_pack.has("texture"):
@@ -619,22 +689,16 @@ func _build_tileset():
 		tex = ImageTexture.create_from_image(img)
 	else:
 		tex = load("res://Assets/Terrain/Terrain (16x16).png")
-		
+
 	atlas.texture = tex
 	atlas.texture_region_size = Vector2i(ts, ts)
 
-	# Para el tileset custom usamos coords 0..2 (3x3 base-0)
-	# Para el hardcoded usamos las coords originales (columna 1..3 del atlas del terreno)
 	var coords_map: Array
 	if not _platform_pack.is_empty() and _platform_pack.has("texture"):
-		coords_map = [
-			Vector2i(0,0), Vector2i(1,0), Vector2i(2,0),
-			Vector2i(0,1), Vector2i(1,1), Vector2i(2,1),
-			Vector2i(0,2), Vector2i(1,2), Vector2i(2,2)
-		]
+		coords_map = custom_coords
 	else:
 		coords_map = [TL, T, TR, L, C, R, BL, B, BR]
-	
+
 	for c in coords_map:
 		atlas.create_tile(c)
 	tileset.add_source(atlas, SRC)
@@ -643,18 +707,13 @@ func _build_tileset():
 		var img: Image = _platform_pack["texture"]
 		for c in coords_map:
 			var region = Rect2i(c.x * ts, c.y * ts, ts, ts)
-			# Godot 4 requires a slightly different approach for bitmask creation if region gets out of bounds, but it's guaranteed 3x3
-			# Create a 1-tile size image to generate bitmap
 			var tile_img = Image.create(ts, ts, false, Image.FORMAT_RGBA8)
 			tile_img.blit_rect(img, region, Vector2i.ZERO)
-			
 			var bitmap = BitMap.new()
 			bitmap.create_from_image_alpha(tile_img)
 			var polys = bitmap.opaque_to_polygons(Rect2i(0, 0, ts, ts), 2.0)
-			
 			var td = atlas.get_tile_data(c, 0)
 			if polys.size() > 0:
-				# Offset polygons because TileSet polygons revolve around tile center in Godot 4
 				for p in polys:
 					var centered_poly = PackedVector2Array()
 					for pt in p:
@@ -672,12 +731,10 @@ func _build_tileset():
 			td.set_collision_polygon_points(0, 0, collision)
 
 	tilemap.tile_set = tileset
-	
-	# Escalar el TileMapLayer para que tiles de ts px aparezcan a display_px px
-	# El atlas conserva la resolución original → no hay pérdida de calidad
+
 	if not _platform_pack.is_empty() and _platform_pack.has("display_px"):
-		var dpx : float = float(_platform_pack["display_px"])
-		var real_ts : float = float(ts)
+		var dpx: float = float(_platform_pack["display_px"])
+		var real_ts: float = float(ts)
 		var s = dpx / real_ts
 		tilemap.scale = Vector2(s, s)
 
@@ -689,8 +746,17 @@ func _build_level():
 			var parts = key_str.split(",")
 			var gx = int(parts[0])
 			var gy = int(parts[1])
-			tilemap.set_cell(Vector2i(gx, gy), SRC, grid[key_str])
+			var cell_data = grid[key_str]
+			if cell_data is Dictionary:
+				var src_id = int(cell_data.get("source", 0))
+				var atlas_coord = cell_data.get("atlas", Vector2i(1, 0))
+				if src_id < 0:
+					src_id = SRC
+				tilemap.set_cell(Vector2i(gx, gy), src_id, atlas_coord)
+			else:
+				tilemap.set_cell(Vector2i(gx, gy), SRC, cell_data)
 		_build_fruits()
+		_build_moving_platforms()
 		return
 
 	# Fallback hardcoded logic...
@@ -703,10 +769,63 @@ func _build_level():
 	_fill_rect(3, -4, 7, -3) 
 	_fill_rect(-14, -8, -9, -7) 
 	_fill_rect(12, -8, 18, -7) 
-	_fill_rect(-3, -12, 3, -11) 
+	_fill_rect(-3, -12, 3, -11)
 	_fill_rect(-5, 0, 1, 3)
-	_fill_rect(20, 3, 22, 3) 
-	_fill_rect(-22, 0, -20, 0) 
+	_fill_rect(20, 3, 22, 3)
+	_fill_rect(-22, 0, -20, 0)
+	_build_moving_platforms()
+
+func _build_moving_platforms() -> void:
+	if not _platform_pack.has("moving_platforms"): return
+	var mp_list = _platform_pack["moving_platforms"]
+	if mp_list.is_empty(): return
+
+	var dp: int = _platform_pack.get("display_px", 16)
+	var mp_img: Image = _platform_pack.get("moving_plat_img", null)
+
+	for mp_data in mp_list:
+		var pa_grid: Vector2i = mp_data["pos_a"]
+		var pb_grid: Vector2i = mp_data["pos_b"]
+		var pos_a = Vector2(pa_grid.x * dp, pa_grid.y * dp)
+		var pos_b = Vector2(pb_grid.x * dp, pb_grid.y * dp)
+
+		var body = AnimatableBody2D.new()
+		body.sync_to_physics = true   # Godot computes velocity from position delta → move_and_slide carries player
+		body.collision_layer = 4      # moving platforms layer (separate from TileMapLayer layer 1)
+		body.collision_mask  = 2      # only detects player (layer 2), passes through TileMapLayer (layer 1)
+
+		var col_shape = CollisionShape2D.new()
+		var rect_shape = RectangleShape2D.new()
+
+		if mp_img != null:
+			var sprite = Sprite2D.new()
+			var mp_tex = ImageTexture.create_from_image(mp_img)
+			sprite.texture = mp_tex
+			var scale_h = float(dp) / float(mp_img.get_height()) if mp_img.get_height() > 0 else 1.0
+			var draw_w = int(mp_img.get_width() * scale_h)
+			sprite.scale = Vector2(scale_h, scale_h)
+			sprite.centered = false
+			rect_shape.size = Vector2(draw_w, dp)
+			col_shape.shape = rect_shape
+			col_shape.position = Vector2(draw_w / 2.0, dp / 2.0)
+			body.add_child(sprite)
+		else:
+			var w = dp * 3
+			rect_shape.size = Vector2(w, dp)
+			col_shape.shape = rect_shape
+			col_shape.position = Vector2(w / 2.0, dp / 2.0)
+
+		body.add_child(col_shape)
+		body.global_position = pos_a
+		add_child(body)
+
+		_moving_platforms_state.append({
+			"body": body,
+			"pos_a": pos_a,
+			"pos_b": pos_b,
+			"t": 0.0,
+			"dir": 1.0
+		})
 
 func _fill_rect(x1: int, y1: int, x2: int, y2: int):
 	for x in range(x1, x2 + 1):

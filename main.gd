@@ -19,12 +19,23 @@ var parallax_color_top: Color = Color(0,0,0,0)
 var parallax_color_bot: Color = Color(0,0,0,0)
 
 # ── Plataformas ───────────────────────────────────────────────
-var platform_img: Image = null
-var platform_tex: ImageTexture = null
-var platform_grid: Dictionary = {}
+var platform_textures: Dictionary = {}   # id(int) -> {img, tex}
+var platform_textures_counter: int = 0
+var platform_active_tex_id: int = -1
+var platform_grid: Dictionary = {}       # "x,y" -> tex_id (int)
 var platform_grid_size := Vector2i(50, 30)
 var platform_spawn := Vector2i(10, 10)
 var platform_cell_px := 16
+
+# Moving platforms
+var moving_plat_img: Image = null
+var moving_plat_tex: ImageTexture = null
+var moving_platforms: Array = []         # [{pos_a: Vector2i, pos_b: Vector2i}]
+var platform_paint_mode: String = "tile" # "tile" | "moving"
+var _mp_drag_idx: int = -1
+var _mp_dragging_b: bool = false
+var _plat_tex_list_vbox: VBoxContainer = null
+var _tex_mp_preview: TextureRect = null
 
 # ── Personaje ─────────────────────────────────────────────────
 var player_max_health: int = 3
@@ -353,12 +364,13 @@ func _ready() -> void:
 	layer_template.visible = false
 
 	# ── Plataformas tab nodes ─────────────────────────────────
-	
+
 	var img_pm_clear = preload("res://Assets/icons/borrar_todas.png").get_image().duplicate()
 	img_pm_clear.resize(28, 28, Image.INTERPOLATE_BILINEAR)
 	btn_clear_platform.icon = _colorize_icon(ImageTexture.create_from_image(img_pm_clear), Color(1, 0.4, 0.4, 1))
 	btn_clear_platform.expand_icon = false
 
+	btn_upload_platform.text = " + Textura"
 	btn_upload_platform.pressed.connect(func():
 		_upload_mode = "platform"
 		if OS.has_feature("web"):
@@ -372,36 +384,117 @@ func _ready() -> void:
 			fd.file_selected.connect(func(path: String):
 				var img = Image.load_from_file(path)
 				if img:
-					_process_platform_image(img)
+					_add_platform_texture(img)
 				fd.queue_free()
 			)
 	)
 	btn_clear_platform.pressed.connect(func():
 		platform_grid.clear()
+		moving_platforms.clear()
 		map_canvas.queue_redraw()
 	)
 	map_canvas.gui_input.connect(_on_map_gui_input)
 	map_canvas.draw.connect(_on_map_draw)
 	map_canvas.custom_minimum_size = Vector2(platform_grid_size.x * platform_cell_px, platform_grid_size.y * platform_cell_px)
-	
+
+	# Texture list in PanelTileset
+	var panel_tileset = $MarginContainer/VBox/TabContainer/Plataformas/HSplitPlataformas/PanelTileset
+	panel_tileset.get_node("LblTileset").text = "Texturas Estáticas"
+
+	var scroll_tex = ScrollContainer.new()
+	scroll_tex.custom_minimum_size = Vector2(0, 90)
+	scroll_tex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_plat_tex_list_vbox = VBoxContainer.new()
+	_plat_tex_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_tex.add_child(_plat_tex_list_vbox)
+	panel_tileset.add_child(scroll_tex)
+	panel_tileset.move_child(scroll_tex, 1)  # after LblTileset
+
+	var lbl_mp = Label.new()
+	lbl_mp.text = "Textura Móvil:"
+	lbl_mp.add_theme_font_size_override("font_size", 12)
+	panel_tileset.add_child(lbl_mp)
+
+	_tex_mp_preview = TextureRect.new()
+	_tex_mp_preview.custom_minimum_size = Vector2(80, 24)
+	_tex_mp_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tex_mp_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	panel_tileset.add_child(_tex_mp_preview)
+
+	# Mode + moving platform upload bar
+	var plataformas_vbox = $MarginContainer/VBox/TabContainer/Plataformas
+	var mode_bar = HBoxContainer.new()
+	mode_bar.add_theme_constant_override("separation", 8)
+	plataformas_vbox.add_child(mode_bar)
+	plataformas_vbox.move_child(mode_bar, 3)  # after TopBarPlataformas
+
+	var btn_mode_tile = Button.new()
+	btn_mode_tile.text = "Pintar tiles"
+	btn_mode_tile.toggle_mode = true
+	btn_mode_tile.button_pressed = true
+	btn_mode_tile.focus_mode = Control.FOCUS_NONE
+
+	var btn_mode_moving = Button.new()
+	btn_mode_moving.text = "Plataforma movil"
+	btn_mode_moving.toggle_mode = true
+	btn_mode_moving.focus_mode = Control.FOCUS_NONE
+
+	var btn_upload_moving = Button.new()
+	btn_upload_moving.text = "+ Textura movil"
+	btn_upload_moving.focus_mode = Control.FOCUS_NONE
+
+	mode_bar.add_child(btn_mode_tile)
+	mode_bar.add_child(btn_mode_moving)
+	mode_bar.add_child(btn_upload_moving)
+
+	btn_mode_tile.pressed.connect(func():
+		platform_paint_mode = "tile"
+		btn_mode_tile.button_pressed = true
+		btn_mode_moving.button_pressed = false
+	)
+	btn_mode_moving.pressed.connect(func():
+		platform_paint_mode = "moving"
+		btn_mode_moving.button_pressed = true
+		btn_mode_tile.button_pressed = false
+	)
+	btn_upload_moving.pressed.connect(func():
+		_upload_mode = "platform_moving"
+		if OS.has_feature("web"):
+			_open_web_file_picker()
+		else:
+			var fd2 = FileDialog.new()
+			fd2.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+			fd2.filters = ["*.png ; PNG", "*.jpg ; JPG", "*.jpeg ; JPEG"]
+			add_child(fd2)
+			fd2.popup_centered(Vector2(800, 600))
+			fd2.file_selected.connect(func(path2: String):
+				var img2 = Image.load_from_file(path2)
+				if img2:
+					moving_plat_img = img2
+					moving_plat_tex = ImageTexture.create_from_image(img2)
+					if _tex_mp_preview:
+						_tex_mp_preview.texture = moving_plat_tex
+				fd2.queue_free()
+			)
+	)
 
 	var img_left = preload("res://Assets/icons/izquierda.png").get_image().duplicate()
 	img_left.resize(28, 28, Image.INTERPOLATE_BILINEAR)
 	btn_expand_left.icon = _colorize_icon(ImageTexture.create_from_image(img_left), Color.WHITE)
 	btn_expand_left.expand_icon = false
-	
+
 	var img_right = preload("res://Assets/icons/derecha.png").get_image().duplicate()
 	img_right.resize(28, 28, Image.INTERPOLATE_BILINEAR)
 	btn_expand_right.icon = _colorize_icon(ImageTexture.create_from_image(img_right), Color.WHITE)
 	btn_expand_right.expand_icon = false
 
 	btn_expand_right.pressed.connect(func(): platform_grid_size.x += 10; _update_canvas_size())
-	btn_expand_left.pressed.connect(func(): 
+	btn_expand_left.pressed.connect(func():
 		platform_grid_size.x += 10
 		var n_grid = {}
 		for k in platform_grid.keys():
 			var parts = k.split(",")
-			n_grid["%d,%d" % [int(parts[0]) + 10, int(parts[1])]] = true
+			n_grid["%d,%d" % [int(parts[0]) + 10, int(parts[1])]] = platform_grid[k]
 		platform_grid = n_grid
 		platform_spawn.x += 10
 		_update_canvas_size()
@@ -682,23 +775,37 @@ func _on_btn_test_pressed() -> void:
 
 	# Build platform pack
 	var p_pack = {}
-	if platform_img != null:
+	var _has_grid = not platform_grid.is_empty()
+	var _has_textures = not platform_textures.is_empty()
+	var _has_moving = not moving_platforms.is_empty()
+	if _has_textures or _has_grid or _has_moving or platform_spawn != Vector2i(10, 10):
 		var grid_converted = {}
 		for k in platform_grid.keys():
 			var parts = k.split(",")
-			grid_converted[k] = _get_autotile(int(parts[0]), int(parts[1]))
-		var real_ts: int = platform_img.get_width() / 3
+			var tex_id = platform_grid[k]
+			grid_converted[k] = {
+				"atlas": _get_autotile(int(parts[0]), int(parts[1])),
+				"source": tex_id if platform_textures.has(tex_id) else -1
+			}
+		var textures_imgs = {}
+		var first_ts = 16
+		if _has_textures:
+			var first_key = platform_textures.keys()[0]
+			first_ts = platform_textures[first_key]["img"].get_width() / 3
+			for tid in platform_textures.keys():
+				textures_imgs[int(tid)] = platform_textures[tid]["img"]
 		p_pack = {
-			"texture": platform_img,
+			"textures": textures_imgs,
 			"grid": grid_converted,
 			"spawn": platform_spawn,
 			"floor_y": platform_grid_size.y - 2,
-			"tile_size": real_ts,      # Tamaño real del atlas (para TileSet)
-			"display_px": 19           # Tamaño visual en juego ~20% mayor que 16px
+			"tile_size": first_ts,
+			"display_px": 19
 		}
-	elif platform_spawn != Vector2i(10, 10):
-		# even if no texture, could have a custom spawn
-		p_pack["spawn"] = platform_spawn
+		if _has_moving:
+			p_pack["moving_platforms"] = moving_platforms.duplicate(true)
+			if moving_plat_img != null:
+				p_pack["moving_plat_img"] = moving_plat_img
 		
 	# Build fruits pack
 	var f_pack = {
@@ -770,7 +877,16 @@ func _on_file_received(args: Array) -> void:
 		_upload_mode = "anim"
 		var pimg := Image.new()
 		if pimg.load_png_from_buffer(buffer) == OK or pimg.load_jpg_from_buffer(buffer) == OK:
-			_process_platform_image(pimg)
+			_add_platform_texture(pimg)
+		return
+	elif _upload_mode == "platform_moving":
+		_upload_mode = "anim"
+		var pimg := Image.new()
+		if pimg.load_png_from_buffer(buffer) == OK or pimg.load_jpg_from_buffer(buffer) == OK:
+			moving_plat_img = pimg
+			moving_plat_tex = ImageTexture.create_from_image(pimg)
+			if _tex_mp_preview:
+				_tex_mp_preview.texture = moving_plat_tex
 		return
 	elif _upload_mode.begins_with("fruit_"):
 		var fid = _upload_mode.split("_")[1]
@@ -802,14 +918,90 @@ func _update_canvas_size():
 	map_canvas.queue_redraw()
 	map_canvas_frutas.queue_redraw()
 
-func _process_platform_image(img: Image) -> void:
-	if img.get_width() != img.get_height():
-		push_warning("Aviso: La imagen de plataforma debe ser cuadrada.")
-	# NO se redimensiona - se conserva la imagen original para máxima calidad
-	platform_img = img
-	platform_tex = ImageTexture.create_from_image(img)
-	tex_platform_tileset.texture = platform_tex
+func _add_platform_texture(img: Image) -> void:
+	platform_textures_counter += 1
+	var id = platform_textures_counter
+	var tex = ImageTexture.create_from_image(img)
+	platform_textures[id] = {"img": img, "tex": tex}
+	_create_platform_tex_row(id)
+	_select_platform_texture(id)
+
+func _select_platform_texture(id: int) -> void:
+	platform_active_tex_id = id
+	if platform_textures.has(id):
+		tex_platform_tileset.texture = platform_textures[id]["tex"]
+	if _plat_tex_list_vbox:
+		for row in _plat_tex_list_vbox.get_children():
+			if row.has_meta("tex_id"):
+				var btn_s = row.get_node_or_null("BtnSel")
+				if btn_s:
+					btn_s.button_pressed = (int(row.get_meta("tex_id")) == id)
+
+func _remove_platform_texture(id: int) -> void:
+	platform_textures.erase(id)
+	var to_erase: Array = []
+	for k in platform_grid.keys():
+		if platform_grid[k] == id:
+			to_erase.append(k)
+	for k in to_erase:
+		platform_grid.erase(k)
+	if platform_active_tex_id == id:
+		if not platform_textures.is_empty():
+			_select_platform_texture(platform_textures.keys()[0])
+		else:
+			platform_active_tex_id = -1
+			tex_platform_tileset.texture = null
 	map_canvas.queue_redraw()
+
+func _create_platform_tex_row(id: int) -> void:
+	if _plat_tex_list_vbox == null: return
+	var row = HBoxContainer.new()
+	row.name = "TexRow_%d" % id
+	row.set_meta("tex_id", id)
+	row.add_theme_constant_override("separation", 4)
+
+	var thumb = TextureRect.new()
+	thumb.texture = platform_textures[id]["tex"]
+	thumb.custom_minimum_size = Vector2(40, 40)
+	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(thumb)
+
+	var vbox_info = VBoxContainer.new()
+	vbox_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var img = platform_textures[id]["img"]
+	var lbl = Label.new()
+	lbl.text = "%dx%d" % [img.get_width(), img.get_height()]
+	lbl.add_theme_font_size_override("font_size", 11)
+	vbox_info.add_child(lbl)
+
+	var hbox_btns = HBoxContainer.new()
+	hbox_btns.add_theme_constant_override("separation", 4)
+
+	var btn_sel = Button.new()
+	btn_sel.name = "BtnSel"
+	btn_sel.text = "Usar"
+	btn_sel.toggle_mode = true
+	btn_sel.button_pressed = true
+	btn_sel.focus_mode = Control.FOCUS_NONE
+	btn_sel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_sel.pressed.connect(func():
+		_select_platform_texture(id)
+	)
+
+	var btn_del = Button.new()
+	btn_del.text = "X"
+	btn_del.focus_mode = Control.FOCUS_NONE
+	btn_del.pressed.connect(func():
+		row.queue_free()
+		_remove_platform_texture(id)
+	)
+
+	hbox_btns.add_child(btn_sel)
+	hbox_btns.add_child(btn_del)
+	vbox_info.add_child(hbox_btns)
+	row.add_child(vbox_info)
+	_plat_tex_list_vbox.add_child(row)
 
 func _get_autotile(gx: int, gy: int) -> Vector2i:
 	var l = platform_grid.has("%d,%d" % [gx - 1, gy])
@@ -880,21 +1072,73 @@ func _get_autotile(gx: int, gy: int) -> Vector2i:
 	# Fallback (no debería alcanzarse con las reglas completas)
 	return P_T
 	
+func _find_near_mp_b_point(mx: float, my: float) -> int:
+	var threshold = platform_cell_px * 0.8
+	for i in moving_platforms.size():
+		var pb = moving_platforms[i]["pos_b"]
+		var bx = (pb.x + 0.5) * platform_cell_px
+		var by = (pb.y + 0.5) * platform_cell_px
+		if Vector2(mx - bx, my - by).length() <= threshold:
+			return i
+	return -1
+
+func _find_near_mp_a_point(mx: float, my: float) -> int:
+	var threshold = platform_cell_px * 1.5
+	for i in moving_platforms.size():
+		var pa = moving_platforms[i]["pos_a"]
+		var ax = (pa.x + 0.5) * platform_cell_px
+		var ay = (pa.y + 0.5) * platform_cell_px
+		if Vector2(mx - ax, my - ay).length() <= threshold:
+			return i
+	return -1
+
 func _on_map_gui_input(event: InputEvent) -> void:
-	# En "Plataformas" ya no se cambia el inicio con I. Solo se pintan plataformas.
-	if event is InputEventMouseMotion or event is InputEventMouseButton:
-		var mask = Input.get_mouse_button_mask()
-		if mask & MOUSE_BUTTON_MASK_LEFT or mask & MOUSE_BUTTON_MASK_RIGHT:
-			var gx = int(event.position.x / platform_cell_px)
-			var gy = int(event.position.y / platform_cell_px)
-			if gx >= 0 and gx < platform_grid_size.x and gy >= 0 and gy < platform_grid_size.y:
-				var k = "%d,%d" % [gx, gy]
-				if mask & MOUSE_BUTTON_MASK_LEFT:
-					platform_grid[k] = true
+	if platform_paint_mode == "tile":
+		if event is InputEventMouseMotion or event is InputEventMouseButton:
+			var mask = Input.get_mouse_button_mask()
+			if mask & MOUSE_BUTTON_MASK_LEFT or mask & MOUSE_BUTTON_MASK_RIGHT:
+				var gx = int(event.position.x / platform_cell_px)
+				var gy = int(event.position.y / platform_cell_px)
+				if gx >= 0 and gx < platform_grid_size.x and gy >= 0 and gy < platform_grid_size.y:
+					var k = "%d,%d" % [gx, gy]
+					if mask & MOUSE_BUTTON_MASK_LEFT:
+						platform_grid[k] = platform_active_tex_id
+					else:
+						platform_grid.erase(k)
+					map_canvas.queue_redraw()
+					map_canvas_frutas.queue_redraw()
+
+	elif platform_paint_mode == "moving":
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					var near_b = _find_near_mp_b_point(event.position.x, event.position.y)
+					if near_b >= 0:
+						_mp_drag_idx = near_b
+						_mp_dragging_b = true
+					else:
+						var gx = int(event.position.x / platform_cell_px)
+						var gy = int(event.position.y / platform_cell_px)
+						moving_platforms.append({
+							"pos_a": Vector2i(gx, gy),
+							"pos_b": Vector2i(gx + 5, gy)
+						})
+						map_canvas.queue_redraw()
 				else:
-					platform_grid.erase(k)
+					_mp_drag_idx = -1
+					_mp_dragging_b = false
+			elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+				var near = _find_near_mp_a_point(event.position.x, event.position.y)
+				if near >= 0:
+					moving_platforms.remove_at(near)
+					map_canvas.queue_redraw()
+
+		elif event is InputEventMouseMotion:
+			if _mp_dragging_b and _mp_drag_idx >= 0 and _mp_drag_idx < moving_platforms.size():
+				var gx = int(event.position.x / platform_cell_px)
+				var gy = int(event.position.y / platform_cell_px)
+				moving_platforms[_mp_drag_idx]["pos_b"] = Vector2i(gx, gy)
 				map_canvas.queue_redraw()
-				map_canvas_frutas.queue_redraw()
 
 func _on_map_frutas_gui_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_I:
@@ -933,30 +1177,59 @@ func _on_map_frutas_draw() -> void:
 
 func _draw_map_common(c: Control, is_objetos: bool) -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, c.custom_minimum_size), Color(0.1, 0.1, 0.15))
-	
+
 	var grid_col = Color(1, 1, 1, 0.1)
 	for x in range(platform_grid_size.x + 1):
 		c.draw_line(Vector2(x * platform_cell_px, 0), Vector2(x * platform_cell_px, platform_grid_size.y * platform_cell_px), grid_col)
 	for y in range(platform_grid_size.y + 1):
 		c.draw_line(Vector2(0, y * platform_cell_px), Vector2(platform_grid_size.x * platform_cell_px, y * platform_cell_px), grid_col)
-		
+
 	var floor_px = (platform_grid_size.y - 2) * platform_cell_px
 	c.draw_line(Vector2(0, floor_px), Vector2(platform_grid_size.x * platform_cell_px, floor_px), Color(1, 0, 0, 0.6), 4.0)
 
-	if platform_tex != null:
-		var part_w = platform_img.get_width() / 3.0
-		var part_h = platform_img.get_height() / 3.0
-		var mod_color = Color(1,1,1, 0.5) if is_objetos else Color.WHITE
-		for k in platform_grid.keys():
-			var parts = k.split(",")
-			var gx = int(parts[0])
-			var gy = int(parts[1])
-			
-			var at = _get_autotile(gx, gy)
-			var dst_rect = Rect2(gx * platform_cell_px, gy * platform_cell_px, platform_cell_px, platform_cell_px)
+	var mod_color = Color(1, 1, 1, 0.5) if is_objetos else Color.WHITE
+	for k in platform_grid.keys():
+		var parts = k.split(",")
+		var gx = int(parts[0])
+		var gy = int(parts[1])
+		var tex_id = platform_grid[k]
+		var at = _get_autotile(gx, gy)
+		var dst_rect = Rect2(gx * platform_cell_px, gy * platform_cell_px, platform_cell_px, platform_cell_px)
+		if platform_textures.has(tex_id):
+			var pimg = platform_textures[tex_id]["img"]
+			var ptex = platform_textures[tex_id]["tex"]
+			var part_w = pimg.get_width() / 3.0
+			var part_h = pimg.get_height() / 3.0
 			var src_rect = Rect2(at.x * part_w, at.y * part_h, part_w, part_h)
-			c.draw_texture_rect_region(platform_tex, dst_rect, src_rect, mod_color)
-			
+			c.draw_texture_rect_region(ptex, dst_rect, src_rect, mod_color)
+		else:
+			c.draw_rect(dst_rect, Color(0.5, 0.5, 0.6, 0.7 if not is_objetos else 0.35))
+
+	# Moving platforms
+	var mp_alpha = 0.35 if is_objetos else 1.0
+	for i in moving_platforms.size():
+		var mp = moving_platforms[i]
+		var pa = mp["pos_a"]
+		var pb = mp["pos_b"]
+		var ax = pa.x * platform_cell_px
+		var ay = pa.y * platform_cell_px
+		var acx = (pa.x + 0.5) * platform_cell_px
+		var acy = (pa.y + 0.5) * platform_cell_px
+		var bcx = (pb.x + 0.5) * platform_cell_px
+		var bcy = (pb.y + 0.5) * platform_cell_px
+		if moving_plat_tex != null and moving_plat_img != null:
+			var ph = moving_plat_img.get_height()
+			var pw = moving_plat_img.get_width()
+			var scale_h = float(platform_cell_px) / float(ph) if ph > 0 else 1.0
+			var draw_w = int(pw * scale_h)
+			c.draw_texture_rect(moving_plat_tex, Rect2(ax, ay, draw_w, platform_cell_px), false, Color(1, 1, 1, mp_alpha))
+		else:
+			c.draw_rect(Rect2(ax, ay, platform_cell_px * 3, platform_cell_px), Color(0.3, 0.6, 1.0, mp_alpha))
+		c.draw_line(Vector2(acx, acy), Vector2(bcx, bcy), Color(0.3, 0.8, 1.0, mp_alpha), 2.0)
+		c.draw_circle(Vector2(bcx, bcy), platform_cell_px * 0.4, Color(0.3, 0.8, 1.0, mp_alpha))
+		var font2 = ThemeDB.fallback_font
+		c.draw_string(font2, Vector2(bcx + 4, bcy - 2), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, mp_alpha))
+
 	var sp_pos = Vector2(platform_spawn.x * platform_cell_px + platform_cell_px/2.0, platform_spawn.y * platform_cell_px + platform_cell_px/2.0)
 	c.draw_circle(sp_pos, platform_cell_px/2.0, Color(1.0, 0.5, 0.0, 0.8))
 	var font = ThemeDB.fallback_font
@@ -1411,23 +1684,22 @@ func _on_btn_export_pressed() -> void:
 	config["parallax"] = px_config
 
 	# Add platform config to main config
-	if platform_img != null:
-		config["platform"] = {
-			"spawn_x": platform_spawn.x,
-			"spawn_y": platform_spawn.y,
-			"grid_w": platform_grid_size.x,
-			"grid_h": platform_grid_size.y,
-			"grid": platform_grid.duplicate()
-		}
-	else:
-		# Guardar el spawn aunque no haya tileset de plataformas
-		config["platform"] = {
-			"spawn_x": platform_spawn.x,
-			"spawn_y": platform_spawn.y,
-			"grid_w": platform_grid_size.x,
-			"grid_h": platform_grid_size.y,
-			"grid": platform_grid.duplicate()
-		}
+	config["platform"] = {
+		"spawn_x": platform_spawn.x,
+		"spawn_y": platform_spawn.y,
+		"grid_w": platform_grid_size.x,
+		"grid_h": platform_grid_size.y,
+		"texture_ids": platform_textures.keys(),
+		"grid": platform_grid.duplicate()
+	}
+	if not moving_platforms.is_empty():
+		var mp_export = []
+		for mp in moving_platforms:
+			mp_export.append({
+				"ax": mp["pos_a"].x, "ay": mp["pos_a"].y,
+				"bx": mp["pos_b"].x, "by": mp["pos_b"].y
+			})
+		config["platform"]["moving"] = mp_export
 
 	# Add fruits config
 	var f_config = {}
@@ -1493,10 +1765,15 @@ func _on_btn_export_pressed() -> void:
 			zipper.write_file(png_bytes)
 			zipper.close_file()
 
-	# Add platform PNG
-	if platform_img != null:
-		var png_bytes: PackedByteArray = platform_img.save_png_to_buffer()
-		zipper.start_file("platform.png")
+	# Add platform PNGs (one per texture)
+	for tid in platform_textures.keys():
+		var png_bytes: PackedByteArray = platform_textures[tid]["img"].save_png_to_buffer()
+		zipper.start_file("platform_%d.png" % tid)
+		zipper.write_file(png_bytes)
+		zipper.close_file()
+	if moving_plat_img != null:
+		var png_bytes: PackedByteArray = moving_plat_img.save_png_to_buffer()
+		zipper.start_file("platform_moving.png")
 		zipper.write_file(png_bytes)
 		zipper.close_file()
 
@@ -1689,15 +1966,64 @@ func _on_zip_received(args: Array) -> void:
 		platform_grid_size = Vector2i(int(pc.get("grid_w", 50)), int(pc.get("grid_h", 30)))
 		platform_grid.clear()
 		var g = pc.get("grid", {})
-		for k in g.keys():
-			platform_grid[k] = true
-			
-		var plat_png := reader.read_file("platform.png")
-		if not plat_png.is_empty():
+
+		# Load textures: use saved texture_ids list if present, else fall back to old platform.png
+		var id_remap: Dictionary = {}
+		var found_any_tex = false
+		var saved_ids = pc.get("texture_ids", [])
+		if saved_ids.is_empty():
+			# Probe sequentially for older ZIPs that stored texture_ids
+			var try_id = 1
+			while try_id <= 32:
+				if not reader.get_files().has("platform_%d.png" % try_id):
+					break
+				saved_ids.append(try_id)
+				try_id += 1
+		for raw_id in saved_ids:
+			var old_id = int(raw_id)
+			var plat_png = reader.read_file("platform_%d.png" % old_id)
+			if plat_png.is_empty(): continue
 			var pimg := Image.new()
 			if pimg.load_png_from_buffer(plat_png) == OK:
-				_process_platform_image(pimg)
-				
+				_add_platform_texture(pimg)
+				id_remap[old_id] = platform_textures_counter
+				found_any_tex = true
+		if not found_any_tex:
+			var plat_png = reader.read_file("platform.png")
+			if not plat_png.is_empty():
+				var pimg := Image.new()
+				if pimg.load_png_from_buffer(plat_png) == OK:
+					_add_platform_texture(pimg)
+					id_remap[0] = platform_textures_counter
+					id_remap[1] = platform_textures_counter
+					found_any_tex = true
+
+		var first_tex_id = platform_textures.keys()[0] if not platform_textures.is_empty() else -1
+		for k in g.keys():
+			var val = g[k]
+			if val is bool:
+				platform_grid[k] = first_tex_id
+			else:
+				var old_id = int(val)
+				platform_grid[k] = id_remap.get(old_id, old_id)
+
+		# Restore moving platforms
+		if pc.has("moving"):
+			moving_platforms.clear()
+			for m in pc["moving"]:
+				moving_platforms.append({
+					"pos_a": Vector2i(int(m["ax"]), int(m["ay"])),
+					"pos_b": Vector2i(int(m["bx"]), int(m["by"]))
+				})
+			var mov_png = reader.read_file("platform_moving.png")
+			if not mov_png.is_empty():
+				var mimg := Image.new()
+				if mimg.load_png_from_buffer(mov_png) == OK:
+					moving_plat_img = mimg
+					moving_plat_tex = ImageTexture.create_from_image(mimg)
+					if _tex_mp_preview:
+						_tex_mp_preview.texture = moving_plat_tex
+
 		_update_canvas_size()
 		map_canvas.queue_redraw()
 		map_canvas_frutas.queue_redraw()
