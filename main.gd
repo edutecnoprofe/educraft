@@ -419,44 +419,26 @@ func _ready() -> void:
 	_tex_mp_preview.custom_minimum_size = Vector2(80, 24)
 	_tex_mp_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tex_mp_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tex_mp_preview.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tex_mp_preview.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			platform_paint_mode = "moving"
+	)
 	panel_tileset.add_child(_tex_mp_preview)
 
-	# Mode + moving platform upload bar
+	# Moving platform texture upload bar
 	var plataformas_vbox = $MarginContainer/VBox/TabContainer/Plataformas
 	var mode_bar = HBoxContainer.new()
 	mode_bar.add_theme_constant_override("separation", 8)
 	plataformas_vbox.add_child(mode_bar)
 	plataformas_vbox.move_child(mode_bar, 3)  # after TopBarPlataformas
 
-	var btn_mode_tile = Button.new()
-	btn_mode_tile.text = "Pintar tiles"
-	btn_mode_tile.toggle_mode = true
-	btn_mode_tile.button_pressed = true
-	btn_mode_tile.focus_mode = Control.FOCUS_NONE
-
-	var btn_mode_moving = Button.new()
-	btn_mode_moving.text = "Plataforma movil"
-	btn_mode_moving.toggle_mode = true
-	btn_mode_moving.focus_mode = Control.FOCUS_NONE
-
 	var btn_upload_moving = Button.new()
 	btn_upload_moving.text = "+ Textura movil"
 	btn_upload_moving.focus_mode = Control.FOCUS_NONE
 
-	mode_bar.add_child(btn_mode_tile)
-	mode_bar.add_child(btn_mode_moving)
 	mode_bar.add_child(btn_upload_moving)
 
-	btn_mode_tile.pressed.connect(func():
-		platform_paint_mode = "tile"
-		btn_mode_tile.button_pressed = true
-		btn_mode_moving.button_pressed = false
-	)
-	btn_mode_moving.pressed.connect(func():
-		platform_paint_mode = "moving"
-		btn_mode_moving.button_pressed = true
-		btn_mode_tile.button_pressed = false
-	)
 	btn_upload_moving.pressed.connect(func():
 		_upload_mode = "platform_moving"
 		if OS.has_feature("web"):
@@ -987,6 +969,7 @@ func _create_platform_tex_row(id: int) -> void:
 	btn_sel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_sel.pressed.connect(func():
 		_select_platform_texture(id)
+		platform_paint_mode = "tile"
 	)
 
 	var btn_del = Button.new()
