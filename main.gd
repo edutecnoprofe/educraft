@@ -1335,11 +1335,13 @@ func _process(delta: float) -> void:
 				if r.texture:
 					var tw = float(r.texture.get_width())
 					var th = float(r.texture.get_height())
-					if tw > 0 and th > 0:
+					if tw > 0 and th > 0 and preview_h > 0:
 						var size_scale: float = d.get("size_scale", 1.0)
 						var preview_scale: float = (preview_h / th) * size_scale
+						if preview_scale <= 0.0:
+							continue
 						var sw: float = tw * preview_scale
-						
+
 						# Set unscaled internal size large enough to tile seamlessly
 						r.size = Vector2((preview_w / preview_scale) + tw, th)
 						r.scale = Vector2(preview_scale, preview_scale)
