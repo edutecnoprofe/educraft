@@ -42,6 +42,8 @@ var _js_callback = null
 # ── UI refs ───────────────────────────────────────────────────────────────────
 var _btn_conectar : Button        = null
 var _lbl_estado   : Label         = null
+var _lbl_nota     : Label         = null
+var _iframe_panel : PanelContainer = null
 var _line_edits   := {}
 var _probar_btns  := {}
 var _pairs_vbox   : VBoxContainer = null
@@ -74,13 +76,49 @@ func _build_ui() -> void:
 	_lbl_estado.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hbox.add_child(_lbl_estado)
 
-	var lbl_nota := Label.new()
-	lbl_nota.text = "Solo Chrome/Edge. En itch.io abre en otra pestaña."
-	lbl_nota.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_nota.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_nota.add_theme_font_size_override("font_size", 11)
-	hbox.add_child(lbl_nota)
+	_lbl_nota = Label.new()
+	_lbl_nota.text = "Solo Chrome/Edge."
+	_lbl_nota.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_nota.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lbl_nota.add_theme_font_size_override("font_size", 11)
+	hbox.add_child(_lbl_nota)
+
+	# Panel iframe: visible solo cuando el juego corre dentro de un iframe (itch.io)
+	_iframe_panel = PanelContainer.new()
+	var ip_style := StyleBoxFlat.new()
+	ip_style.bg_color = Color(1.0, 0.87, 0.3)
+	ip_style.corner_radius_top_left    = 8
+	ip_style.corner_radius_top_right   = 8
+	ip_style.corner_radius_bottom_left = 8
+	ip_style.corner_radius_bottom_right = 8
+	ip_style.content_margin_left   = 12
+	ip_style.content_margin_right  = 12
+	ip_style.content_margin_top    = 6
+	ip_style.content_margin_bottom = 6
+	_iframe_panel.add_theme_stylebox_override("panel", ip_style)
+	_iframe_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_iframe_panel.visible = false
+	hbox.add_child(_iframe_panel)
+
+	var ip_hbox := HBoxContainer.new()
+	ip_hbox.add_theme_constant_override("separation", 12)
+	_iframe_panel.add_child(ip_hbox)
+
+	var ip_lbl := Label.new()
+	ip_lbl.text = "El visor de itch.io bloquea el puerto serie. Abre el juego en su propia pestaña para usar micro:bit."
+	ip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ip_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ip_lbl.add_theme_font_size_override("font_size", 11)
+	ip_lbl.add_theme_color_override("font_color", Color(0.2, 0.14, 0.0))
+	ip_hbox.add_child(ip_lbl)
+
+	var ip_btn := Button.new()
+	ip_btn.text = "Abrir EduCraft para micro:bit  ->"
+	ip_btn.focus_mode = Control.FOCUS_NONE
+	ip_btn.pressed.connect(_on_abrir_tab_pressed)
+	ip_hbox.add_child(ip_btn)
 
 	# ── Dos columnas ─────────────────────────────────────────────────────────
 	var cols := HBoxContainer.new()
@@ -200,16 +238,26 @@ func _build_ui() -> void:
 	tip_panel.add_child(tip_lbl)
 
 	# Log
+	var log_header := HBoxContainer.new()
+	right.add_child(log_header)
+
 	var lbl_log := Label.new()
 	lbl_log.text = "Log de comunicación"
+	lbl_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_log.add_theme_font_size_override("font_size", 12)
-	right.add_child(lbl_log)
+	log_header.add_child(lbl_log)
+
+	var btn_clear := Button.new()
+	btn_clear.text = "Limpiar"
+	btn_clear.focus_mode = Control.FOCUS_NONE
+	btn_clear.pressed.connect(_on_clear_log)
+	log_header.add_child(btn_clear)
 
 	_log_label = RichTextLabel.new()
 	_log_label.bbcode_enabled = true
 	_log_label.scroll_following = true
 	_log_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log_label.add_theme_font_size_override("normal_font_size", 11)
+	_log_label.add_theme_font_size_override("normal_font_size", 13)
 	right.add_child(_log_label)
 
 	call_deferred("_connect_game_events")
@@ -276,7 +324,7 @@ func _on_event_emit(event_id: String) -> void:
 	var kw: String = _keywords.get(event_id, "")
 	if kw.strip_edges() == "": return
 	_send_to_microbit(kw)
-	_push_log("[color=#3a86ff]EVT[/color] " + event_id + " → " + kw)
+	_push_log("[color=#3a86ff]→ " + kw + "[/color]  [color=#aaaaaa]" + EVENT_LABELS.get(event_id, event_id) + "[/color]")
 
 func _on_keyword_changed(new_text: String, id: String) -> void:
 	_keywords[id] = new_text
@@ -285,7 +333,7 @@ func _on_probar_pressed(id: String) -> void:
 	var kw: String = _keywords.get(id, "")
 	if kw.strip_edges() == "": return
 	_send_to_microbit(kw)
-	_push_log("[color=#06d6a0]TEST[/color] " + kw)
+	_push_log("[color=#06d6a0]→ " + kw + "[/color]  [color=#aaaaaa](test)[/color]")
 
 # ── Ejecutar acción del juego ─────────────────────────────────────────────────
 
@@ -312,6 +360,15 @@ func _release_input(action_id: String) -> void:
 func _setup_js() -> void:
 	_js_callback = JavaScriptBridge.create_callback(_on_microbit_msg)
 	JavaScriptBridge.get_interface("window")["_godot_microbit_cb"] = _js_callback
+	var in_iframe = JavaScriptBridge.eval("window.self !== window.top")
+	if in_iframe:
+		if _btn_conectar: _btn_conectar.hide()
+		if _lbl_estado:   _lbl_estado.hide()
+		if _lbl_nota:     _lbl_nota.hide()
+		if _iframe_panel: _iframe_panel.show()
+
+func _on_abrir_tab_pressed() -> void:
+	JavaScriptBridge.eval("window.open(window.location.href, '_blank')")
 
 func _on_conectar_pressed() -> void:
 	if _connected:
@@ -331,9 +388,11 @@ func _on_state_change(state: String) -> void:
 		_btn_conectar.text = "Desconectar" if _connected else "Conectar micro:bit"
 
 func _on_data_received(line: String) -> void:
-	_push_log("[color=#ffd166]RX[/color] " + line)
-	if _pairs_vbox == null: return
+	if _pairs_vbox == null:
+		_push_log("[color=#ffd166]← " + line + "[/color]")
+		return
 	var upper := line.strip_edges().to_upper()
+	var matched := false
 	for row in _pairs_vbox.get_children():
 		if not row is HBoxContainer: continue
 		var le := row.get_child(0) as LineEdit
@@ -343,18 +402,26 @@ func _on_data_received(line: String) -> void:
 			var sel: int = opt.selected
 			var action_id: String = ACTIONS_IDS[sel] if sel < ACTIONS_IDS.size() else ""
 			_execute_action(action_id)
-			_push_log("[color=#06d6a0]ACT[/color] " + ACTIONS_LBLS[sel] if sel < ACTIONS_LBLS.size() else action_id)
+			var action_lbl: String = ACTIONS_LBLS[sel] if sel < ACTIONS_LBLS.size() else action_id
+			_push_log("[color=#ffd166]← " + line + "[/color]  [color=#06d6a0]→ " + action_lbl + "[/color]")
+			matched = true
 			break
+	if not matched:
+		_push_log("[color=#ffd166]← " + line + "[/color]  [color=#aaaaaa](sin acción)[/color]")
 
 func _on_microbit_msg(args) -> void:
 	var msg: String = str(args[0])
 	if msg.begins_with("STATE:"): _on_state_change(msg.substr(6))
 	elif msg.begins_with("RX:"): _on_data_received(msg.substr(3))
-	elif msg.begins_with("ERR:"): _push_log("[color=#ff6b6b]ERR[/color] " + msg.substr(4))
+	elif msg.begins_with("ERR:"): _push_log("[color=#ff6b6b]! " + msg.substr(4) + "[/color]")
 
 func _send_to_microbit(text: String) -> void:
 	if not _connected or not OS.has_feature("web"): return
 	JavaScriptBridge.get_interface("window").enviarAMicrobit(text)
+
+func _on_clear_log() -> void:
+	_log_lines.clear()
+	if _log_label: _log_label.clear()
 
 func _push_log(line: String) -> void:
 	_log_lines.append(line)

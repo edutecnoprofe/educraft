@@ -131,6 +131,13 @@ const engine = new Engine(GODOT_CONFIG);
 			if (window._godot_microbit_cb) window._godot_microbit_cb('STATE:CONNECTED');
 
 			var buf = '';
+			var flushTimer = null;
+			function flushBuf() {
+				var line = buf.trim();
+				buf = '';
+				flushTimer = null;
+				if (line && window._godot_microbit_cb) window._godot_microbit_cb('RX:' + line);
+			}
 			(async function readLoop() {
 				try {
 					while (window._microbit.keepReading) {
@@ -143,10 +150,16 @@ const engine = new Engine(GODOT_CONFIG);
 							buf = buf.slice(idx + 1);
 							if (line && window._godot_microbit_cb) window._godot_microbit_cb('RX:' + line);
 						}
+						// serial.write_string() no añade \n — flush tras 50ms de silencio
+						if (buf.trim()) {
+							clearTimeout(flushTimer);
+							flushTimer = setTimeout(flushBuf, 50);
+						}
 					}
 				} catch(e) {
 					if (window._godot_microbit_cb) window._godot_microbit_cb('ERR:' + (e.message || String(e)));
 				} finally {
+					clearTimeout(flushTimer);
 					if (window._godot_microbit_cb) window._godot_microbit_cb('STATE:DISCONNECTED');
 				}
 			})();
