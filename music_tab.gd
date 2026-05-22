@@ -56,6 +56,7 @@ var _btn_add_cols: Button
 var _btn_sub_cols: Button
 var _lbl_bpm: Label
 var _slider_bpm: HSlider
+var _edit_code: LineEdit
 
 # ── Inicialización ────────────────────────────────────────────────────────────
 func _ready() -> void:
@@ -123,6 +124,7 @@ func _build_ui() -> void:
 	_slider_bpm.value_changed.connect(func(v):
 		bpm = v
 		_lbl_bpm.text = "BPM: %d" % int(v)
+		_update_code_label()
 	)
 	ctrl_bar.add_child(_slider_bpm)
 
@@ -185,6 +187,40 @@ func _build_ui() -> void:
 	_grid_canvas.draw.connect(_on_grid_draw)
 	_grid_canvas.gui_input.connect(_on_grid_input)
 	_update_canvas_size()
+
+	# ── Barra de código compartible ───────────────────────────────────────────
+	var code_bar := HBoxContainer.new()
+	code_bar.add_theme_constant_override("separation", 8)
+	code_bar.custom_minimum_size = Vector2(0, 30)
+
+	var lbl_code := Label.new()
+	lbl_code.text = "Código:"
+	if font_bold: lbl_code.add_theme_font_override("font", font_bold)
+	lbl_code.add_theme_font_size_override("font_size", 11)
+	lbl_code.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	code_bar.add_child(lbl_code)
+
+	_edit_code = LineEdit.new()
+	_edit_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_edit_code.custom_minimum_size = Vector2(200, 26)
+	if font_reg: _edit_code.add_theme_font_override("font", font_reg)
+	_edit_code.add_theme_font_size_override("font_size", 10)
+	_edit_code.focus_entered.connect(func(): _edit_code.select_all())
+	_edit_code.text_submitted.connect(func(new_text: String):
+		if _decode_music_string(new_text):
+			_grid_canvas.queue_redraw()
+			_update_code_label()
+		else:
+			_edit_code.modulate = Color(1.0, 0.35, 0.35)
+			get_tree().create_timer(0.8).timeout.connect(func():
+				_edit_code.modulate = Color.WHITE
+				_update_code_label()
+			)
+	)
+	code_bar.add_child(_edit_code)
+
+	add_child(code_bar)
+	_update_code_label()
 
 func _update_canvas_size() -> void:
 	if _grid_canvas == null: return
@@ -286,6 +322,7 @@ func _on_grid_input(event: InputEvent) -> void:
 		if col < 0 or col >= num_cols or row < 0 or row >= TOTAL_ROWS: return
 		cells[row][col] = not cells[row][col]
 		_grid_canvas.queue_redraw()
+		_update_code_label()
 		# Preview del sonido al clicar
 		if cells[row][col]:
 			_play_note_preview(row)
@@ -323,6 +360,7 @@ func _on_add_cols() -> void:
 		for _i in range(8):
 			cells[row].append(false)
 	_update_canvas_size()
+	_update_code_label()
 
 func _on_sub_cols() -> void:
 	if num_cols <= 8: return
@@ -333,12 +371,14 @@ func _on_sub_cols() -> void:
 	if current_col >= num_cols:
 		current_col = -1
 	_update_canvas_size()
+	_update_code_label()
 
 func _on_clear() -> void:
 	for row in range(TOTAL_ROWS):
 		for col in range(num_cols):
 			cells[row][col] = false
 	_grid_canvas.queue_redraw()
+	_update_code_label()
 
 # ── Síntesis de audio (Web Audio API) ────────────────────────────────────────
 func _ensure_audio_js() -> void:
@@ -481,3 +521,84 @@ func load_music_data(data: Dictionary) -> void:
 		for col in range(min(row_data.size(), num_cols)):
 			cells[MELODY_ROWS + pr][col] = bool(row_data[col])
 	_update_canvas_size()
+	_update_code_label()
+
+# ── Codificación Base62 de la música ─────────────────────────────────────────
+# Stream de bits: [8b BPM-60][4b (cols/8)-1][19×cols bits cuadrícula]
+# Empaquetado en chunks de 5 bytes → 7 chars Base62.
+# 16 cols → 56 chars  |  32 cols → 112 chars
+
+const _B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+func _encode_music_string() -> String:
+	var total_bits  = 12 + TOTAL_ROWS * num_cols
+	var total_bytes = ((total_bits + 39) / 40) * 5
+	var buf = PackedByteArray()
+	buf.resize(total_bytes)
+	buf.fill(0)
+	buf[0] = int(bpm) - 60
+	buf[1] = ((num_cols / 8) - 1) << 4
+	var bit_idx = 12
+	for row in range(TOTAL_ROWS):
+		for col in range(num_cols):
+			if cells[row][col]:
+				buf[bit_idx / 8] = buf[bit_idx / 8] | (1 << (7 - (bit_idx % 8)))
+			bit_idx += 1
+	var result = ""
+	for chunk in range(total_bytes / 5):
+		var val: int = 0
+		for i in range(5):
+			val = val * 256 + buf[chunk * 5 + i]
+		var s7 = ""
+		for _i in range(7):
+			s7 = _B62[val % 62] + s7
+			val = val / 62
+		result += s7
+	return result
+
+func _decode_music_string(s: String) -> bool:
+	s = s.strip_edges()
+	if s.length() < 7: return false
+	# Primer chunk → obtener BPM y cols
+	var first_val: int = 0
+	for i in range(7):
+		var d = _B62.find(s[i])
+		if d < 0: return false
+		first_val = first_val * 62 + d
+	var new_bpm  = (first_val >> 32) & 0xFF
+	var cols_g   = (first_val >> 28) & 0xF
+	new_bpm += 60
+	var new_cols = (cols_g + 1) * 8
+	if new_bpm < 60 or new_bpm > 200 or new_cols < 8 or new_cols > 128: return false
+	var total_bits  = 12 + TOTAL_ROWS * new_cols
+	var total_bytes = ((total_bits + 39) / 40) * 5
+	if s.length() != (total_bytes / 5) * 7: return false
+	# Decodificar todos los chunks
+	var buf = PackedByteArray()
+	buf.resize(total_bytes)
+	for chunk in range(total_bytes / 5):
+		var val: int = 0
+		for i in range(7):
+			var d = _B62.find(s[chunk * 7 + i])
+			if d < 0: return false
+			val = val * 62 + d
+		for i in range(4, -1, -1):
+			buf[chunk * 5 + i] = val & 0xFF
+			val = val >> 8
+	# Aplicar
+	bpm = float(new_bpm)
+	num_cols = new_cols
+	_slider_bpm.value = bpm
+	_lbl_bpm.text = "BPM: %d" % int(bpm)
+	_init_cells()
+	var bit_idx = 12
+	for row in range(TOTAL_ROWS):
+		for col in range(new_cols):
+			cells[row][col] = bool((buf[bit_idx / 8] >> (7 - (bit_idx % 8))) & 1)
+			bit_idx += 1
+	_update_canvas_size()
+	return true
+
+func _update_code_label() -> void:
+	if _edit_code == null: return
+	_edit_code.text = _encode_music_string()
