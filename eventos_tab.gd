@@ -34,6 +34,29 @@ const DEFAULT_PAIRS := [
 	{"keyword": "A", "action": "ui_accept"},
 	{"keyword": "B", "action": "ui_down"},
 ]
+
+# ── Placas compatibles ───────────────────────────────────────────────────────
+# id que entiende placa_bridge.js → nombre visible
+const PLACAS_IDS  := ["echidna", "microbit", "texto"]
+const PLACAS_LBLS := ["Echidna Black2", "micro:bit", "Arduino / otra (texto 9600)"]
+
+# Echidna con Firmata: el puente convierte sensores en palabras y palabras en LEDs/sonido
+const ECHIDNA_EVENT_DEFAULTS := {
+	"jumped": "LED_VERDE", "crouched": "LED_NARANJA", "fruit_collected": "PITIDO",
+	"player_died": "LED_ROJO", "level_restarted": "RGB_AZUL",
+	"level_started": "RGB_VERDE", "back_to_menu_pressed": "APAGA_TODO", "test_level_pressed": "",
+}
+const ECHIDNA_PAIRS := [
+	{"keyword": "IZQUIERDA", "action": "ui_left"},
+	{"keyword": "DERECHA",   "action": "ui_right"},
+	{"keyword": "CENTRO",    "action": "game_stop"},
+	{"keyword": "SR",        "action": "ui_accept"},
+	{"keyword": "ABAJO",     "action": "ui_down"},
+	{"keyword": "PALMADA",   "action": "ui_accept"},
+]
+const ECHIDNA_PALABRAS := "IZQUIERDA DERECHA ARRIBA ABAJO CENTRO  SL SR (y SL_SUELTA SR_SUELTA)  OSCURO LUZ  PALMADA  INCLINA_IZQ INCLINA_DER PLANA"
+const ECHIDNA_COMANDOS := "LED_ROJO LED_NARANJA LED_VERDE  PITIDO PITIDO_LARGO  RGB_ROJO RGB_VERDE RGB_AZUL RGB_AMARILLO RGB_BLANCO RGB_APAGA  APAGA_TODO"
+
 const LOG_MAX := 30
 
 # ── Estado ────────────────────────────────────────────────────────────────────
@@ -42,8 +65,13 @@ var _connected     := false
 var _log_lines     := []
 var _js_callback   = null
 var _held_actions  := []
+var _placa         := "echidna"
 
 # ── UI refs ───────────────────────────────────────────────────────────────────
+var _opt_placa    : OptionButton  = null
+var _lbl_monitor  : Label         = null
+var _tip_lbl      : Label         = null
+var _lbl_ev       : Label         = null
 var _btn_conectar : Button        = null
 var _lbl_estado   : Label         = null
 var _lbl_nota     : Label         = null
@@ -56,9 +84,16 @@ var _log_label    : RichTextLabel = null
 # ─────────────────────────────────────────────────────────────────────────────
 
 func _ready() -> void:
+	var defs := _event_defaults(_placa)
 	for id in EVENT_IDS:
-		_keywords[id] = EVENT_DEFAULTS.get(id, "")
+		_keywords[id] = defs.get(id, "")
 	call_deferred("_build_ui")
+
+func _event_defaults(placa: String) -> Dictionary:
+	return ECHIDNA_EVENT_DEFAULTS if placa == "echidna" else EVENT_DEFAULTS
+
+func _pair_defaults(placa: String) -> Array:
+	return ECHIDNA_PAIRS if placa == "echidna" else DEFAULT_PAIRS
 
 func _build_ui() -> void:
 	add_theme_constant_override("separation", 10)
@@ -68,8 +103,17 @@ func _build_ui() -> void:
 	hbox.add_theme_constant_override("separation", 12)
 	add_child(hbox)
 
+	_opt_placa = OptionButton.new()
+	_opt_placa.focus_mode = Control.FOCUS_NONE
+	_opt_placa.custom_minimum_size = Vector2(170, 36)
+	for i in range(PLACAS_LBLS.size()):
+		_opt_placa.add_item(PLACAS_LBLS[i], i)
+	_opt_placa.selected = PLACAS_IDS.find(_placa)
+	_opt_placa.item_selected.connect(_on_placa_selected)
+	hbox.add_child(_opt_placa)
+
 	_btn_conectar = Button.new()
-	_btn_conectar.text = "Conectar micro:bit"
+	_btn_conectar.text = "Conectar placa"
 	_btn_conectar.custom_minimum_size = Vector2(190, 36)
 	_btn_conectar.focus_mode = Control.FOCUS_NONE
 	_btn_conectar.pressed.connect(_on_conectar_pressed)
@@ -81,7 +125,7 @@ func _build_ui() -> void:
 	hbox.add_child(_lbl_estado)
 
 	_lbl_nota = Label.new()
-	_lbl_nota.text = "Solo Chrome/Edge."
+	_lbl_nota.text = "Chrome, Edge o Chromium."
 	_lbl_nota.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_lbl_nota.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -110,7 +154,7 @@ func _build_ui() -> void:
 	_iframe_panel.add_child(ip_hbox)
 
 	var ip_lbl := Label.new()
-	ip_lbl.text = "El visor de itch.io bloquea el puerto serie. Abre el juego en su propia pestaña para usar micro:bit."
+	ip_lbl.text = "Esta página está incrustada y el navegador bloquea el puerto serie. Abre EduCraft en su propia pestaña para usar la placa."
 	ip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ip_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -119,27 +163,33 @@ func _build_ui() -> void:
 	ip_hbox.add_child(ip_lbl)
 
 	var ip_btn := Button.new()
-	ip_btn.text = "Abrir EduCraft para micro:bit  ->"
+	ip_btn.text = "Abrir EduCraft en otra pestaña  ->"
 	ip_btn.focus_mode = Control.FOCUS_NONE
 	ip_btn.pressed.connect(_on_abrir_tab_pressed)
 	ip_hbox.add_child(ip_btn)
 
+	# Monitor de sensores (solo Echidna conectada)
+	_lbl_monitor = Label.new()
+	_lbl_monitor.add_theme_font_size_override("font_size", 12)
+	_lbl_monitor.add_theme_color_override("font_color", Color(0.15, 0.35, 0.25))
+	_lbl_monitor.visible = false
+	add_child(_lbl_monitor)
+
 	# ── Dos columnas ─────────────────────────────────────────────────────────
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 24)
+	cols.add_theme_constant_override("separation", 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(cols)
 
 	# ── Columna izquierda: eventos del juego → palabras ───────────────────────
 	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_horizontal = Control.SIZE_FILL
 	left.add_theme_constant_override("separation", 6)
 	cols.add_child(left)
 
-	var lbl_ev := Label.new()
-	lbl_ev.text = "Evento del juego  →  palabra que envía la micro:bit"
-	lbl_ev.add_theme_font_size_override("font_size", 12)
-	left.add_child(lbl_ev)
+	_lbl_ev = Label.new()
+	_lbl_ev.add_theme_font_size_override("font_size", 12)
+	left.add_child(_lbl_ev)
 
 	var grid_ev := GridContainer.new()
 	grid_ev.columns = 3
@@ -157,7 +207,7 @@ func _build_ui() -> void:
 
 		var le := LineEdit.new()
 		le.text = _keywords.get(id, "")
-		le.custom_minimum_size = Vector2(90, 0)
+		le.custom_minimum_size = Vector2(125, 0)
 		le.text_changed.connect(_on_keyword_changed.bind(id))
 		grid_ev.add_child(le)
 		_line_edits[id] = le
@@ -176,7 +226,7 @@ func _build_ui() -> void:
 	cols.add_child(right)
 
 	var lbl_pairs := Label.new()
-	lbl_pairs.text = "Palabra recibida de micro:bit  →  acción en el juego"
+	lbl_pairs.text = "Palabra recibida de la placa  →  acción en el juego"
 	lbl_pairs.add_theme_font_size_override("font_size", 12)
 	right.add_child(lbl_pairs)
 
@@ -204,11 +254,18 @@ func _build_ui() -> void:
 	header.add_child(hdr_sp)
 
 	# Contenedor de pares dinámicos
+	# Lista con scroll para que la pestaña nunca crezca más que la ventana
+	var pairs_scroll := ScrollContainer.new()
+	pairs_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pairs_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pairs_scroll.custom_minimum_size = Vector2(0, 120)
+	right.add_child(pairs_scroll)
 	_pairs_vbox = VBoxContainer.new()
 	_pairs_vbox.add_theme_constant_override("separation", 4)
-	right.add_child(_pairs_vbox)
+	_pairs_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pairs_scroll.add_child(_pairs_vbox)
 
-	for pair in DEFAULT_PAIRS:
+	for pair in _pair_defaults(_placa):
 		_add_pair_row(pair["keyword"], pair["action"])
 
 	var btn_add := Button.new()
@@ -217,7 +274,13 @@ func _build_ui() -> void:
 	btn_add.pressed.connect(_on_add_pair)
 	right.add_child(btn_add)
 
-	# Tip MakeCode
+	# ── Tercera columna: ayuda + log ─────────────────────────────────────────
+	var third := VBoxContainer.new()
+	third.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	third.add_theme_constant_override("separation", 6)
+	cols.add_child(third)
+
+	# Ayuda según la placa
 	var tip_panel := PanelContainer.new()
 	var tip_style := StyleBoxFlat.new()
 	tip_style.bg_color = Color(0.86, 0.93, 1.0)
@@ -230,20 +293,18 @@ func _build_ui() -> void:
 	tip_style.content_margin_top = 8
 	tip_style.content_margin_bottom = 8
 	tip_panel.add_theme_stylebox_override("panel", tip_style)
-	right.add_child(tip_panel)
+	third.add_child(tip_panel)
 
-	var tip_lbl := Label.new()
-	tip_lbl.text = "MakeCode: bloque  serial → write line → \"PALABRA\"\n" \
-		+ "Codigo:  serial.writeLine(\"PALABRA\")\n" \
-		+ "MicroPython:  print(\"PALABRA\")"
-	tip_lbl.add_theme_font_size_override("font_size", 11)
-	tip_lbl.add_theme_color_override("font_color", Color(0.15, 0.25, 0.5))
-	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip_panel.add_child(tip_lbl)
+	_tip_lbl = Label.new()
+	_tip_lbl.add_theme_font_size_override("font_size", 11)
+	_tip_lbl.add_theme_color_override("font_color", Color(0.15, 0.25, 0.5))
+	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip_panel.add_child(_tip_lbl)
+	_update_placa_texts()
 
 	# Log
 	var log_header := HBoxContainer.new()
-	right.add_child(log_header)
+	third.add_child(log_header)
 
 	var lbl_log := Label.new()
 	lbl_log.text = "Log de comunicación"
@@ -261,8 +322,9 @@ func _build_ui() -> void:
 	_log_label.bbcode_enabled = true
 	_log_label.scroll_following = true
 	_log_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log_label.custom_minimum_size = Vector2(0, 60)
 	_log_label.add_theme_font_size_override("normal_font_size", 13)
-	right.add_child(_log_label)
+	third.add_child(_log_label)
 
 	call_deferred("_connect_game_events")
 	if OS.has_feature("web"):
@@ -327,7 +389,7 @@ func _ev_test_level()                                   -> void: _on_event_emit(
 func _on_event_emit(event_id: String) -> void:
 	var kw: String = _keywords.get(event_id, "")
 	if kw.strip_edges() == "": return
-	_send_to_microbit(kw)
+	_send_to_placa(kw)
 	_push_log("[color=#3a86ff]→ " + kw + "[/color]  [color=#aaaaaa]" + EVENT_LABELS.get(event_id, event_id) + "[/color]")
 
 func _on_keyword_changed(new_text: String, id: String) -> void:
@@ -336,7 +398,7 @@ func _on_keyword_changed(new_text: String, id: String) -> void:
 func _on_probar_pressed(id: String) -> void:
 	var kw: String = _keywords.get(id, "")
 	if kw.strip_edges() == "": return
-	_send_to_microbit(kw)
+	_send_to_placa(kw)
 	_push_log("[color=#06d6a0]→ " + kw + "[/color]  [color=#aaaaaa](test)[/color]")
 
 # ── Ejecutar acción del juego ─────────────────────────────────────────────────
@@ -371,11 +433,11 @@ func _release_all_held() -> void:
 		Input.action_release(a)
 	_held_actions.clear()
 
-# ── Conexión micro:bit ────────────────────────────────────────────────────────
+# ── Conexión con la placa ─────────────────────────────────────────────────────
 
 func _setup_js() -> void:
-	_js_callback = JavaScriptBridge.create_callback(_on_microbit_msg)
-	JavaScriptBridge.get_interface("window")["_godot_microbit_cb"] = _js_callback
+	_js_callback = JavaScriptBridge.create_callback(_on_placa_msg)
+	JavaScriptBridge.get_interface("window")["_godot_placa_cb"] = _js_callback
 	var in_iframe = JavaScriptBridge.eval("window.self !== window.top")
 	if in_iframe:
 		if _btn_conectar: _btn_conectar.hide()
@@ -387,23 +449,54 @@ func _on_abrir_tab_pressed() -> void:
 	JavaScriptBridge.eval("window.open(window.location.href, '_blank')")
 
 func _on_conectar_pressed() -> void:
+	if not OS.has_feature("web"):
+		_push_log("[color=#ff6b6b]Solo disponible en la versión web (Chrome/Edge)[/color]")
+		return
 	if _connected:
-		if OS.has_feature("web"):
-			JavaScriptBridge.get_interface("window").desconectarMicrobit()
+		JavaScriptBridge.get_interface("window").desconectarPlaca()
 	else:
-		if OS.has_feature("web"):
-			JavaScriptBridge.get_interface("window").conectarMicrobit()
-		else:
-			_push_log("[color=#ff6b6b]Solo disponible en web (Chrome/Edge)[/color]")
+		JavaScriptBridge.get_interface("window").conectarPlaca(_placa)
+
+func _on_placa_selected(idx: int) -> void:
+	var nueva: String = PLACAS_IDS[idx]
+	if nueva == _placa: return
+	if _connected and OS.has_feature("web"):
+		JavaScriptBridge.get_interface("window").desconectarPlaca()
+	# Si el alumno no ha tocado la configuración, cargar la propia de la nueva placa
+	var es_default := _keywords == _event_defaults(_placa) 		and _current_pairs() == _pair_defaults(_placa)
+	_placa = nueva
+	if es_default:
+		load_eventos_data({"placa": nueva, "keywords": _event_defaults(nueva), "word_actions": _pair_defaults(nueva)})
+	_update_placa_texts()
+
+func _update_placa_texts() -> void:
+	if _lbl_ev:
+		_lbl_ev.text = "Evento del juego  →  comando para la Echidna" if _placa == "echidna" 			else "Evento del juego  →  palabra que se envía a la placa"
+	if _tip_lbl == null: return
+	match _placa:
+		"echidna":
+			_tip_lbl.text = "Echidna sin programar (firmware de fábrica).
+" 				+ "Envía:  " + ECHIDNA_PALABRAS + "
+" 				+ "Entiende:  " + ECHIDNA_COMANDOS
+		"microbit":
+			_tip_lbl.text = "MakeCode: bloque  serial → write line → \"PALABRA\"
+" 				+ "Codigo:  serial.writeLine(\"PALABRA\")
+" 				+ "MicroPython:  print(\"PALABRA\")"
+		_:
+			_tip_lbl.text = "Arduino / ArduinoBlocks:  Serial.begin(9600);  Serial.println(\"PALABRA\");
+" 				+ "Para recibir: lee la línea con Serial.readStringUntil('\n')"
 
 func _on_state_change(state: String) -> void:
 	_connected = (state == "CONNECTED")
 	if not _connected:
 		_release_all_held()
+		if _lbl_monitor: _lbl_monitor.hide()
+	if _opt_placa:
+		_opt_placa.disabled = _connected
 	if _lbl_estado:
 		_lbl_estado.text = "Conectado" if _connected else "Desconectado"
 	if _btn_conectar:
-		_btn_conectar.text = "Desconectar" if _connected else "Conectar micro:bit"
+		_btn_conectar.text = "Desconectar" if _connected else "Conectar placa"
 
 func _on_data_received(line: String) -> void:
 	if _pairs_vbox == null:
@@ -427,15 +520,28 @@ func _on_data_received(line: String) -> void:
 	if not matched:
 		_push_log("[color=#ffd166]← " + line + "[/color]  [color=#aaaaaa](sin acción)[/color]")
 
-func _on_microbit_msg(args) -> void:
+func _on_monitor(json: String) -> void:
+	if _lbl_monitor == null: return
+	var d = JSON.parse_string(json)
+	if typeof(d) != TYPE_DICTIONARY: return
+	_lbl_monitor.text = "Joystick X %d  Y %d   ·   SL %s  SR %s   ·   Luz %d   ·   Micro %d   ·   Temp %.1f °C   ·   Incl. X %.2f  Y %.2f  Z %.2f g" % [
+		d.get("jx", 0), d.get("jy", 0),
+		"●" if d.get("sl", 0) else "○", "●" if d.get("sr", 0) else "○",
+		d.get("luz", 0), d.get("micro", 0), d.get("temp", 0.0),
+		d.get("ax", 0.0), d.get("ay", 0.0), d.get("az", 0.0)]
+	_lbl_monitor.show()
+
+func _on_placa_msg(args) -> void:
 	var msg: String = str(args[0])
 	if msg.begins_with("STATE:"): _on_state_change(msg.substr(6))
 	elif msg.begins_with("RX:"): _on_data_received(msg.substr(3))
+	elif msg.begins_with("MON:"): _on_monitor(msg.substr(4))
+	elif msg.begins_with("INFO:"): _push_log("[color=#8899aa]" + msg.substr(5) + "[/color]")
 	elif msg.begins_with("ERR:"): _push_log("[color=#ff6b6b]! " + msg.substr(4) + "[/color]")
 
-func _send_to_microbit(text: String) -> void:
+func _send_to_placa(text: String) -> void:
 	if not _connected or not OS.has_feature("web"): return
-	JavaScriptBridge.get_interface("window").enviarAMicrobit(text)
+	JavaScriptBridge.get_interface("window").enviarAPlaca(text)
 
 func _on_clear_log() -> void:
 	_log_lines.clear()
@@ -450,7 +556,7 @@ func _push_log(line: String) -> void:
 
 # ── Serialización ─────────────────────────────────────────────────────────────
 
-func get_eventos_data() -> Dictionary:
+func _current_pairs() -> Array:
 	var pairs := []
 	if _pairs_vbox:
 		for row in _pairs_vbox.get_children():
@@ -461,9 +567,19 @@ func get_eventos_data() -> Dictionary:
 			var sel: int = opt.selected
 			var action_id: String = ACTIONS_IDS[sel] if sel < ACTIONS_IDS.size() else ""
 			pairs.append({"keyword": le.text, "action": action_id})
-	return {"keywords": _keywords.duplicate(), "word_actions": pairs}
+	return pairs
+
+func get_eventos_data() -> Dictionary:
+	return {"placa": _placa, "keywords": _keywords.duplicate(), "word_actions": _current_pairs()}
 
 func load_eventos_data(d: Dictionary) -> void:
+	# Proyectos antiguos (sin "placa") eran de micro:bit
+	if d.has("keywords") or d.has("placa"):
+		var p: String = d.get("placa", "microbit")
+		if p in PLACAS_IDS and p != _placa:
+			_placa = p
+			if _opt_placa: _opt_placa.selected = PLACAS_IDS.find(p)
+			_update_placa_texts()
 	if d.has("keywords"):
 		for id in EVENT_IDS:
 			if d["keywords"].has(id):
@@ -472,6 +588,7 @@ func load_eventos_data(d: Dictionary) -> void:
 					_line_edits[id].text = _keywords[id]
 	if d.has("word_actions") and _pairs_vbox != null:
 		for child in _pairs_vbox.get_children():
+			_pairs_vbox.remove_child(child)
 			child.queue_free()
 		for pair in d["word_actions"]:
 			_add_pair_row(pair.get("keyword", ""), pair.get("action", ""))
