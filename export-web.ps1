@@ -18,4 +18,4 @@ Copy-Item placa_bridge.js exports\ -Force
 Remove-Item exports\*.import, exports\*.tmp -ErrorAction SilentlyContinue
 
 Write-Host "Listo. Prueba local:  python -m http.server 8765 --directory exports" -ForegroundColor Green
-Write-Host "Publicar: haz commit y push de exports/ a main (GitHub Actions lo sube a Pages)." -ForegroundColor Green
+Write-Host "Publicar: haz commit y push de exports/ a main (GitHub Pages publica la rama main)." -ForegroundColor Green
