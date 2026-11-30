@@ -36,6 +36,7 @@ var _mp_drag_idx: int = -1
 var _mp_dragging_b: bool = false
 var _plat_tex_list_vbox: VBoxContainer = null
 var _tex_mp_preview: TextureRect = null
+var _mp_frame: PanelContainer = null      # marco de la textura móvil (resalta si está activa)
 
 # ── Personaje ─────────────────────────────────────────────────
 var player_max_health: int = 3
@@ -420,11 +421,16 @@ func _ready() -> void:
 	_tex_mp_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tex_mp_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_tex_mp_preview.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tex_mp_preview.tooltip_text = "Pulsa para pintar plataformas móviles"
 	_tex_mp_preview.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			platform_paint_mode = "moving"
+			_update_platform_selection_ui()
 	)
-	panel_tileset.add_child(_tex_mp_preview)
+	_mp_frame = PanelContainer.new()
+	_mp_frame.add_child(_tex_mp_preview)
+	panel_tileset.add_child(_mp_frame)
+	_update_platform_selection_ui()
 
 	# Moving platform texture upload bar
 	var plataformas_vbox = $MarginContainer/VBox/TabContainer/Plataformas
@@ -456,6 +462,8 @@ func _ready() -> void:
 					moving_plat_tex = ImageTexture.create_from_image(img2)
 					if _tex_mp_preview:
 						_tex_mp_preview.texture = moving_plat_tex
+					platform_paint_mode = "moving"
+					_update_platform_selection_ui()
 				fd2.queue_free()
 			)
 	)
@@ -869,6 +877,8 @@ func _on_file_received(args: Array) -> void:
 			moving_plat_tex = ImageTexture.create_from_image(pimg)
 			if _tex_mp_preview:
 				_tex_mp_preview.texture = moving_plat_tex
+			platform_paint_mode = "moving"
+			_update_platform_selection_ui()
 		return
 	elif _upload_mode.begins_with("fruit_"):
 		var fid = _upload_mode.split("_")[1]
@@ -912,12 +922,50 @@ func _select_platform_texture(id: int) -> void:
 	platform_active_tex_id = id
 	if platform_textures.has(id):
 		tex_platform_tileset.texture = platform_textures[id]["tex"]
+	_update_platform_selection_ui()
+
+## Resalta qué se está pintando: una textura estática ("En uso") o la plataforma móvil.
+func _update_platform_selection_ui() -> void:
+	var primary := Color("#005da4")
+	var accent := Color("#06a77d")
 	if _plat_tex_list_vbox:
 		for row in _plat_tex_list_vbox.get_children():
-			if row.has_meta("tex_id"):
-				var btn_s = row.get_node_or_null("BtnSel")
-				if btn_s:
-					btn_s.button_pressed = (int(row.get_meta("tex_id")) == id)
+			if not row.has_meta("tex_id"): continue
+			# El botón está anidado (row > vbox_info > hbox_btns > BtnSel)
+			var btn_s: Button = row.find_child("BtnSel", true, false)
+			if btn_s == null: continue
+			var activo: bool = platform_paint_mode == "tile" and int(row.get_meta("tex_id")) == platform_active_tex_id
+			btn_s.set_pressed_no_signal(activo)
+			btn_s.text = "En uso" if activo else "Usar"
+			var sb := StyleBoxFlat.new()
+			sb.set_corner_radius_all(24)
+			sb.content_margin_left = 12
+			sb.content_margin_right = 12
+			sb.content_margin_top = 8
+			sb.content_margin_bottom = 8
+			var fc: Color = Color.WHITE if activo else primary
+			if activo:
+				sb.bg_color = accent
+			else:
+				sb.bg_color = Color.WHITE
+				sb.set_border_width_all(2)
+				sb.border_color = primary
+			for fname in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+				btn_s.add_theme_color_override(fname, fc)
+			for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+				btn_s.add_theme_stylebox_override(st, sb)
+	if _mp_frame:
+		var fr := StyleBoxFlat.new()
+		fr.set_corner_radius_all(8)
+		fr.set_content_margin_all(4)
+		fr.set_border_width_all(3)
+		if platform_paint_mode == "moving":
+			fr.bg_color = Color(accent, 0.15)
+			fr.border_color = accent
+		else:
+			fr.bg_color = Color(1, 1, 1)
+			fr.border_color = Color("#d0d8ee")
+		_mp_frame.add_theme_stylebox_override("panel", fr)
 
 func _remove_platform_texture(id: int) -> void:
 	platform_textures.erase(id)
@@ -968,8 +1016,8 @@ func _create_platform_tex_row(id: int) -> void:
 	btn_sel.focus_mode = Control.FOCUS_NONE
 	btn_sel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_sel.pressed.connect(func():
-		_select_platform_texture(id)
 		platform_paint_mode = "tile"
+		_select_platform_texture(id)
 	)
 
 	var btn_del = Button.new()

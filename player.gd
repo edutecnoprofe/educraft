@@ -11,11 +11,27 @@ var gravity = ProjectSettings.get_setting("physics/2d/default_gravity")
 var is_crouching: bool = false
 var sprite_top_local_y: float = -45.0  # Y local del tope del sprite más alto
 
+# Tamaño variable (controlado desde la placa). Crece/encoge con los pies fijos.
+const SIZE_MIN := 0.5
+const SIZE_MAX := 2.0
+const SIZE_SPEED := 5.0                 # cuanto mayor, más rápido llega al tamaño pedido
+# El tamaño cambia el movimiento: altura de salto proporcional al tamaño
+# (x2 salta el doble de alto) y velocidad algo menor al crecer (x2 -> 81 %, x0.5 -> 123 %)
+const SIZE_SPEED_EXP := 0.3
+var size_target := 1.0
+var size_current := 1.0
+var _size_base := {}                    # nodo -> [posición, escala] a tamaño 1
+var _size_base_top := -45.0
+var _size_foot_y := 0.0
+
 func _ready() -> void:
 	if gravity == null:
 		gravity = 980
 	# Start in normal state
 	set_crouching(false)
+	_capture_size_base()
+	Events.player_size_target.connect(func(v: float): size_target = clampf(v, SIZE_MIN, SIZE_MAX))
+	size_target = clampf(Events.player_size, SIZE_MIN, SIZE_MAX)
 
 func set_crouching(crouching: bool) -> void:
 	col_normal.disabled = crouching
@@ -85,8 +101,34 @@ func _fit_sprite_to_collision() -> void:
 			if t != null:
 				max_frame_h = max(max_frame_h, float(t.get_height()))
 	sprite_top_local_y = anim.position.y - (max_frame_h * s) / 2.0
+	_capture_size_base()
+
+## Guarda la disposición a tamaño normal para poder escalar desde ella.
+func _capture_size_base() -> void:
+	var shape := col_normal.shape as RectangleShape2D
+	_size_foot_y = col_normal.position.y + (shape.size.y / 2.0 if shape else 0.0)
+	_size_base = {}
+	for n in [anim, col_normal, col_crouch]:
+		_size_base[n] = [n.position, n.scale]
+	_size_base_top = sprite_top_local_y
+	if not is_equal_approx(size_current, 1.0):
+		_apply_size(size_current)
+
+## Escala sprite y colisiones alrededor de los pies (el personaje no se hunde en el suelo).
+func _apply_size(k: float) -> void:
+	var foot := Vector2(0, _size_foot_y)
+	for n in _size_base:
+		var base: Array = _size_base[n]
+		n.position = foot + (base[0] - foot) * k
+		n.scale = base[1] * k
+	sprite_top_local_y = _size_foot_y + (_size_base_top - _size_foot_y) * k
 
 func _physics_process(delta: float) -> void:
+	# Cambio de tamaño gradual hacia el objetivo
+	if absf(size_current - size_target) > 0.002:
+		size_current = lerpf(size_current, size_target, 1.0 - exp(-SIZE_SPEED * delta))
+		_apply_size(size_current)
+
 	var has_crouch = anim.sprite_frames != null and anim.sprite_frames.has_animation("Crouch")
 	var has_jump = anim.sprite_frames != null and anim.sprite_frames.has_animation("Jump")
 
@@ -116,17 +158,18 @@ func _physics_process(delta: float) -> void:
 	# Jump
 	if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
 		if is_on_floor() and not is_crouching and has_jump:
-			velocity.y = JUMP_VELOCITY
+			# altura = v² / 2g  ->  v ∝ √tamaño para que la altura sea proporcional
+			velocity.y = JUMP_VELOCITY * sqrt(size_current)
 			# Play jump SFX via parent level
 			var level = get_parent()
 			if level and level.has_method("_play_sfx"):
 				level._play_sfx("jump")
-			Events.jumped.emit(abs(JUMP_VELOCITY))
+			Events.jumped.emit(abs(velocity.y))
 
 	# Horizontal movement
 	var direction := Input.get_axis("ui_left", "ui_right")
 	if direction != 0:
-		var current_speed := SPEED * (0.5 if is_crouching else 1.0)
+		var current_speed := SPEED * (0.5 if is_crouching else 1.0) * pow(size_current, -SIZE_SPEED_EXP)
 		velocity.x = direction * current_speed
 		anim.flip_h = direction < 0
 	else:

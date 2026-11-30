@@ -33,19 +33,49 @@
 	const ACEL_I2C = 0x18;   // LIS3DH
 
 	// Comandos que la Echidna entiende (juego → placa)
+	const LEDS = { ROJO: PIN.LED_ROJO, NARANJA: PIN.LED_NARANJA, VERDE: PIN.LED_VERDE };
+	const COLORES = {
+		ROJO: [255, 0, 0], NARANJA: [255, 80, 0], AMARILLO: [255, 180, 0], VERDE: [0, 255, 0],
+		CIAN: [0, 255, 255], AZUL: [0, 0, 255], MAGENTA: [255, 0, 255], BLANCO: [255, 255, 255],
+	};
 	const COMANDOS = {
-		LED_ROJO:    () => pulso(PIN.LED_ROJO, 400),
-		LED_NARANJA: () => pulso(PIN.LED_NARANJA, 400),
-		LED_VERDE:   () => pulso(PIN.LED_VERDE, 400),
-		PITIDO:      () => pulso(PIN.ZUMBADOR, 150),
-		PITIDO_LARGO:() => pulso(PIN.ZUMBADOR, 600),
-		RGB_ROJO:    () => rgb(255, 0, 0),
-		RGB_VERDE:   () => rgb(0, 255, 0),
-		RGB_AZUL:    () => rgb(0, 0, 255),
-		RGB_AMARILLO:() => rgb(255, 180, 0),
-		RGB_BLANCO:  () => rgb(255, 255, 255),
-		RGB_APAGA:   () => rgb(0, 0, 0),
-		APAGA_TODO:  () => apagarTodo(),
+		PITIDO:        () => pulso(PIN.ZUMBADOR, 150),
+		PITIDO_LARGO:  () => pulso(PIN.ZUMBADOR, 600),
+		ZUMBADOR_ON:   () => digital(PIN.ZUMBADOR, true),
+		ZUMBADOR_OFF:  () => digital(PIN.ZUMBADOR, false),
+		RGB_APAGA:     () => rgb(0, 0, 0),
+		APAGA_TODO:    () => apagarTodo(),
+		CELEBRA:       () => secuencia([[PIN.LED_VERDE, 1, PIN.ZUMBADOR, 1], 120, [PIN.LED_VERDE, 0, PIN.ZUMBADOR, 0], 120,
+		                                [PIN.LED_VERDE, 1, PIN.ZUMBADOR, 1], 120, [PIN.LED_VERDE, 0, PIN.ZUMBADOR, 0], 120,
+		                                [PIN.LED_VERDE, 1, PIN.ZUMBADOR, 1], 300, [PIN.LED_VERDE, 0, PIN.ZUMBADOR, 0]]),
+		ALARMA:        () => secuencia([[PIN.LED_ROJO, 1, PIN.ZUMBADOR, 1], 250, [PIN.LED_ROJO, 0, PIN.ZUMBADOR, 0], 150,
+		                                [PIN.LED_ROJO, 1, PIN.ZUMBADOR, 1], 250, [PIN.LED_ROJO, 0, PIN.ZUMBADOR, 0], 150,
+		                                [PIN.LED_ROJO, 1, PIN.ZUMBADOR, 1], 250, [PIN.LED_ROJO, 0, PIN.ZUMBADOR, 0]]),
+		SEMAFORO:      () => secuencia([[PIN.LED_VERDE, 1], 600, [PIN.LED_VERDE, 0, PIN.LED_NARANJA, 1], 600,
+		                                [PIN.LED_NARANJA, 0, PIN.LED_ROJO, 1], 600, [PIN.LED_ROJO, 0]]),
+	};
+	for (const [n, pin] of Object.entries(LEDS)) {
+		COMANDOS['LED_' + n] = () => pulso(pin, 400);
+		COMANDOS['LED_' + n + '_ON'] = () => digital(pin, true);
+		COMANDOS['LED_' + n + '_OFF'] = () => digital(pin, false);
+	}
+	for (const [n, c] of Object.entries(COLORES)) COMANDOS['RGB_' + n] = () => rgb(...c);
+
+	// Umbrales de los sensores (Godot los cambia con placaUmbrales). null = calibrar al conectar
+	const UMBRAL_DEF = { joy: 300, luz: null, micro: null, incl: 0.45, agitar: 1.8, temp: 30 };
+	let umbral = Object.assign({}, UMBRAL_DEF);
+	window.placaUmbrales = function (json) {
+		try {
+			const u = typeof json === 'string' ? JSON.parse(json) : json;
+			for (const k of Object.keys(UMBRAL_DEF)) if (k in u) umbral[k] = (u[k] === null || u[k] < 0) ? UMBRAL_DEF[k] : +u[k];
+		} catch (e) { cb('ERR:Umbrales no válidos'); }
+	};
+	// Recalibra luz y micrófono con las lecturas actuales (placa en reposo, sin ruido)
+	window.placaCalibrar = function () {
+		if (!st.base) return;
+		umbral.luz = Math.max(20, Math.round(st.analog[PIN.LUZ] * 0.5));
+		umbral.micro = Math.min(1000, st.analog[PIN.MICRO] + 150);
+		cb('CAL:' + JSON.stringify(umbral));
 	};
 
 	const st = {
@@ -259,8 +289,11 @@
 		await escribir(m);
 		await apagarTodo();
 		await wait(400);
-		// Valores de referencia en reposo (luz y ruido ambiente)
-		st.base = { luz: st.analog[PIN.LUZ], micro: st.analog[PIN.MICRO] };
+		// Calibrar luz y ruido ambiente si no hay umbral guardado
+		st.base = true;
+		if (umbral.luz == null) umbral.luz = Math.max(20, Math.round(st.analog[PIN.LUZ] * 0.5));
+		if (umbral.micro == null) umbral.micro = Math.min(1000, st.analog[PIN.MICRO] + 150);
+		cb('CAL:' + JSON.stringify(umbral));
 		cb('INFO:Echidna lista (Firmata ' + st.version + ')');
 		cb('STATE:CONNECTED');
 		st.monTimer = setInterval(vigilarSensores, 30);
@@ -276,11 +309,11 @@
 
 	let monCont = 0;
 	function vigilarSensores() {
-		const a = st.analog, d0 = st.puertos[0];
-		// Joystick: los ejes van de 0 a 1023, reposo ≈ 512
-		const jx = a[PIN.JOY_X], jy = a[PIN.JOY_Y];
-		const dirX = jx > 800 ? 'DERECHA' : jx < 220 ? 'IZQUIERDA' : (jx > 400 && jx < 620 ? 'C' : st.prev.jx);
-		const dirY = jy > 800 ? 'ARRIBA' : jy < 220 ? 'ABAJO' : (jy > 400 && jy < 620 ? 'C' : st.prev.jy);
+		const a = st.analog, d0 = st.puertos[0], u = umbral;
+		// Joystick: 0..1023, reposo ≈ 512. u.joy = distancia al centro para disparar
+		const jx = a[PIN.JOY_X], jy = a[PIN.JOY_Y], zona = u.joy * 0.6;
+		const dirX = jx > 512 + u.joy ? 'DERECHA' : jx < 512 - u.joy ? 'IZQUIERDA' : (Math.abs(jx - 512) < zona ? 'C' : st.prev.jx);
+		const dirY = jy > 512 + u.joy ? 'ARRIBA' : jy < 512 - u.joy ? 'ABAJO' : (Math.abs(jy - 512) < zona ? 'C' : st.prev.jy);
 		const antesX = st.prev.jx, antesY = st.prev.jy;
 		cambio('jx', dirX, dirX !== 'C' ? dirX : null);
 		cambio('jy', dirY, dirY !== 'C' ? dirY : null);
@@ -290,28 +323,36 @@
 		const sl = (d0 >> PIN.SL) & 1, sr = (d0 >> PIN.SR) & 1;
 		cambio('sl', sl, sl ? 'SL' : 'SL_SUELTA');
 		cambio('sr', sr, sr ? 'SR' : 'SR_SUELTA');
-		// Luz: oscuro si baja a menos de la mitad de la luz inicial
+		const luz = a[PIN.LUZ], mic = a[PIN.MICRO];
+		const temp = Math.round((((a[PIN.TEMP] * 5 / 1023) - 0.5) * 100) * 10) / 10;
 		if (st.base) {
-			const luz = a[PIN.LUZ], ref = Math.max(st.base.luz, 60);
-			const osc = luz < ref * 0.5 ? 1 : luz > ref * 0.7 ? 0 : st.prev.osc;
+			// Luz con histéresis del 20 %
+			const osc = luz < u.luz ? 1 : luz > u.luz * 1.2 + 5 ? 0 : st.prev.osc;
 			cambio('osc', osc, osc ? 'OSCURO' : 'LUZ');
-			// Micrófono: pico claro por encima del ruido de fondo
-			const mic = a[PIN.MICRO];
-			if (mic > st.base.micro + 120 && performance.now() - st.ultPalmada > 400) {
+			// Micrófono: pico por encima del umbral
+			if (mic > u.micro && performance.now() - st.ultPalmada > 400) {
 				st.ultPalmada = performance.now(); rx('PALMADA');
 			}
+			// Temperatura con histéresis de 0,5 °C
+			const cal = temp > u.temp ? 1 : temp < u.temp - 0.5 ? 0 : st.prev.cal;
+			cambio('cal', cal, cal ? 'CALOR' : 'FRESCO');
 		}
-		// Inclinación con el acelerómetro (en g)
-		const ax = st.acel.x;
-		const inc = ax > 0.45 ? 'INCLINA_DER' : ax < -0.45 ? 'INCLINA_IZQ' : (Math.abs(ax) < 0.25 ? 'PLANA' : st.prev.inc);
+		// Acelerómetro (en g): inclinación y agitar
+		const { x: ax, y: ay, z: az } = st.acel;
+		const incX = ax > u.incl ? 'INCLINA_DER' : ax < -u.incl ? 'INCLINA_IZQ' : null;
+		const incY = ay > u.incl ? 'INCLINA_DELANTE' : ay < -u.incl ? 'INCLINA_ATRAS' : null;
+		const plana = Math.abs(ax) < u.incl * 0.6 && Math.abs(ay) < u.incl * 0.6;
+		const inc = incX || incY || (plana ? 'PLANA' : st.prev.inc);
 		cambio('inc', inc, inc);
-		// Monitor para Godot (5 veces por segundo)
-		if (++monCont % 7 === 0) {
-			const temp = ((a[PIN.TEMP] * 5 / 1023) - 0.5) * 100;
+		const fuerza = Math.sqrt(ax * ax + ay * ay + az * az);
+		if (fuerza > u.agitar && performance.now() - (st.ultAgitar || 0) > 600) {
+			st.ultAgitar = performance.now(); rx('AGITAR');
+		}
+		// Monitor para Godot (≈ 11 veces por segundo)
+		if (++monCont % 3 === 0) {
 			cb('MON:' + JSON.stringify({
-				jx, jy, sl, sr, luz: a[PIN.LUZ], micro: a[PIN.MICRO],
-				temp: Math.round(temp * 10) / 10,
-				ax: +st.acel.x.toFixed(2), ay: +st.acel.y.toFixed(2), az: +st.acel.z.toFixed(2),
+				jx, jy, sl, sr, luz, micro: mic, temp,
+				ax: +ax.toFixed(2), ay: +ay.toFixed(2), az: +az.toFixed(2), g: +fuerza.toFixed(2),
 			}));
 		}
 	}
@@ -325,12 +366,18 @@
 		st.timers[pin] = setTimeout(() => digital(pin, false), ms);
 	}
 	async function rgb(r, g, b) { await pwm(PIN.RGB_R, r); await pwm(PIN.RGB_G, g); await pwm(PIN.RGB_B, b); }
+	async function secuencia(pasos) {
+		for (const p of pasos) {
+			if (typeof p === 'number') { await wait(p); continue; }
+			for (let i = 0; i < p.length; i += 2) await digital(p[i], !!p[i + 1]);
+		}
+	}
 	async function apagarTodo() {
 		for (const p of [PIN.LED_ROJO, PIN.LED_NARANJA, PIN.LED_VERDE, PIN.ZUMBADOR]) await digital(p, false);
 		await rgb(0, 0, 0);
 	}
 
-	window.placaComandos = Object.keys(COMANDOS);
+	window.placaComandos = Object.keys(COMANDOS).sort();
 	window.placaPin = PIN;    // para depurar desde la consola
 	window.placaEstado = st;
 })();
