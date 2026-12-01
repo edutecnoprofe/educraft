@@ -395,7 +395,11 @@ function drawPlatformLayer(ctx, editable) {
 		store.platform.moving.forEach(m => {
 			const ax = m.ax * DISP, ay = m.ay * DISP;
 			const mh = DISP * (store.platform.movingScale || 1);   // alto según la escala elegida
+			const t0 = store.platform.textures[0], tim = t0 ? itemImg('platform', t0.id) : null;
 			if (mim && mim.complete && mim.naturalWidth) { const sc = mh / mim.naturalHeight; ctx.drawImage(mim, ax, ay, mim.naturalWidth * sc, mh); }
+			else if (tim && tim.complete && tim.naturalWidth) {   // sin textura propia: fila de arriba del bloque (igual que en el juego)
+				const ts = Math.floor(tim.naturalWidth / 3); ctx.drawImage(tim, 0, 0, ts * 3, ts, ax, ay, mh * 3, mh);
+			}
 			else { ctx.fillStyle = 'rgba(51,153,255,0.9)'; ctx.fillRect(ax, ay, DISP * 3 * (store.platform.movingScale || 1), mh); }
 			const acx = (m.ax + .5) * DISP, acy = (m.ay + .5) * DISP, bcx = (m.bx + .5) * DISP, bcy = (m.by + .5) * DISP;
 			ctx.strokeStyle = 'rgba(51,204,255,0.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(acx, acy); ctx.lineTo(bcx, bcy); ctx.stroke();
@@ -762,6 +766,12 @@ function isOwnedFile(name) {
 		|| /^fruit_.+\.png$/.test(name);
 }
 // Construye el config + ficheros del proyecto (sin descargar). Reutilizable y testeable.
+// Godot espera PNG en el ZIP: si la imagen subida es JPG/WebP/GIF… se convierte
+async function pngBytes(dataUrl) {
+	if (/^data:image\/png/i.test(dataUrl)) return dataUrlToBytes(dataUrl);
+	const img = await loadImg(dataUrl);
+	return canvasToBytes(drawTo(img, img.naturalWidth, img.naturalHeight));
+}
 async function buildProject() {
 	// Parte del baseline importado (passthrough) y se sobreescribe lo editable
 	const config = JSON.parse(JSON.stringify(store.rawConfig || {}));
@@ -777,10 +787,10 @@ async function buildProject() {
 
 	// 2) Fondo (parallax)
 	const px = { _global_colors: { top: store.parallax.colors.top, bot: store.parallax.colors.bot } };
-	store.parallax.layers.forEach((l, i) => {
+	for (const [i, l] of store.parallax.layers.entries()) {
 		px[String(i)] = { distance: l.distance, y_offset: l.y_offset, repeat_h: l.repeat_h, repeat_v: l.repeat_v, size_scale: l.size_scale };
-		if (l.dataUrl) files.push({ name: `parallax_${i}.png`, data: dataUrlToBytes(l.dataUrl) });
-	});
+		if (l.dataUrl) files.push({ name: `parallax_${i}.png`, data: await pngBytes(l.dataUrl) });
+	}
 	config.parallax = px;
 
 	// 3) Música
@@ -800,15 +810,15 @@ async function buildProject() {
 	if (store.platform.moving.length) plat.moving = store.platform.moving; else delete plat.moving;
 	plat.moving_scale = store.platform.movingScale || 1;
 	config.platform = plat;
-	store.platform.textures.forEach(t => { if (t.dataUrl) files.push({ name: `platform_${t.id}.png`, data: dataUrlToBytes(t.dataUrl) }); });
-	if (store.platform.movingImg && store.platform.movingImg.dataUrl) files.push({ name: 'platform_moving.png', data: dataUrlToBytes(store.platform.movingImg.dataUrl) });
+	for (const t of store.platform.textures) if (t.dataUrl) files.push({ name: `platform_${t.id}.png`, data: await pngBytes(t.dataUrl) });
+	if (store.platform.movingImg && store.platform.movingImg.dataUrl) files.push({ name: 'platform_moving.png', data: await pngBytes(store.platform.movingImg.dataUrl) });
 
 	// 6) Objetos (frutas)
 	const fdata = {};
-	store.fruits.items.forEach(it => {
+	for (const it of store.fruits.items) {
 		fdata[String(it.id)] = { points: it.points, is_hazard: it.is_hazard, damage: it.damage, is_healer: it.is_healer, heal_amount: it.heal_amount, fps: it.fps };
-		if (it.dataUrl) files.push({ name: `fruit_${it.id}.png`, data: dataUrlToBytes(it.dataUrl) });
-	});
+		if (it.dataUrl) files.push({ name: `fruit_${it.id}.png`, data: await pngBytes(it.dataUrl) });
+	}
 	if (Object.keys(fdata).length || Object.keys(store.fruits.map).length) config.fruits = { data: fdata, map: store.fruits.map };
 	else delete config.fruits;
 

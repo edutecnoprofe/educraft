@@ -856,6 +856,13 @@ func _on_btn_test_pressed() -> void:
 	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
+## Carga una imagen de un ZIP aunque no sea PNG (JPG o WebP renombrados a .png).
+func _load_img_any(img: Image, bytes: PackedByteArray) -> bool:
+	if bytes.is_empty(): return false
+	if img.load_png_from_buffer(bytes) == OK: return true
+	if img.load_jpg_from_buffer(bytes) == OK: return true
+	return img.load_webp_from_buffer(bytes) == OK
+
 ## Normaliza un id de objeto ("2", 2, 2.0) a texto entero ("2").
 func _fruit_key(v) -> String:
 	var t := str(v)
@@ -1961,7 +1968,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 		if png_bytes.is_empty():
 			continue
 		var img := Image.new()
-		if img.load_png_from_buffer(png_bytes) == OK:
+		if _load_img_any(img, png_bytes):
 			_process_image(img, anim)
 			# Restore FPS after _process_image resets it
 			var fps_val: float = float(cfg["fps"])
@@ -1994,7 +2001,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 			var png_bytes := reader.read_file("parallax_%d.png" % i)
 			if png_bytes.is_empty(): continue
 			var img := Image.new()
-			if img.load_png_from_buffer(png_bytes) == OK:
+			if _load_img_any(img, png_bytes):
 				_add_parallax_layer()
 				var new_id = _parallax_counter
 				_apply_parallax_image(img, new_id)
@@ -2059,7 +2066,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 			var plat_png = reader.read_file("platform_%d.png" % old_id)
 			if plat_png.is_empty(): continue
 			var pimg := Image.new()
-			if pimg.load_png_from_buffer(plat_png) == OK:
+			if _load_img_any(pimg, plat_png):
 				_add_platform_texture(pimg)
 				id_remap[old_id] = platform_textures_counter
 				found_any_tex = true
@@ -2067,7 +2074,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 			var plat_png = reader.read_file("platform.png")
 			if not plat_png.is_empty():
 				var pimg := Image.new()
-				if pimg.load_png_from_buffer(plat_png) == OK:
+				if _load_img_any(pimg, plat_png):
 					_add_platform_texture(pimg)
 					id_remap[0] = platform_textures_counter
 					id_remap[1] = platform_textures_counter
@@ -2094,7 +2101,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 			var mov_png = reader.read_file("platform_moving.png")
 			if not mov_png.is_empty():
 				var mimg := Image.new()
-				if mimg.load_png_from_buffer(mov_png) == OK:
+				if _load_img_any(mimg, mov_png):
 					moving_plat_img = mimg
 					moving_plat_tex = ImageTexture.create_from_image(mimg)
 					if _tex_mp_preview:
@@ -2115,7 +2122,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 				var png_bytes := reader.read_file("fruit_%s.png" % k)
 				if png_bytes.is_empty(): continue
 				var img := Image.new()
-				if img.load_png_from_buffer(png_bytes) == OK:
+				if _load_img_any(img, png_bytes):
 					_add_fruit()
 					var new_id = str(fruits_counter)
 					fruit_id_map[_fruit_key(k)] = new_id

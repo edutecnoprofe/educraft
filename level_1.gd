@@ -794,6 +794,19 @@ func _build_moving_platforms() -> void:
 	var dp: int = _platform_pack.get("display_px", 16)
 	var mp_img: Image = _platform_pack.get("moving_plat_img", null)
 	var mh: float = dp * float(_platform_pack.get("moving_scale", 1.0))   # alto de la móvil
+	# Sin textura propia: la fila de arriba (3 casillas) de la primera textura de plataforma
+	if mp_img == null:
+		var texs: Dictionary = _platform_pack.get("textures", {})
+		if not texs.is_empty():
+			var first: Image = texs[texs.keys()[0]]
+			var ts := first.get_width() / 3
+			if ts > 0:
+				mp_img = first.get_region(Rect2i(0, 0, ts * 3, ts))
+		elif _platform_pack.has("texture") and _platform_pack["texture"] is Image:
+			var legacy: Image = _platform_pack["texture"]
+			var lts := legacy.get_width() / 3
+			if lts > 0:
+				mp_img = legacy.get_region(Rect2i(0, 0, lts * 3, lts))
 
 	for mp_data in mp_list:
 		var pa_grid: Vector2i = mp_data["pos_a"]
@@ -822,10 +835,16 @@ func _build_moving_platforms() -> void:
 			col_shape.position = Vector2(draw_w / 2.0, mh / 2.0)
 			body.add_child(sprite)
 		else:
+			# Sin ninguna textura: bloque de color (como en el editor web) para que se vea
 			var w = mh * 3
 			rect_shape.size = Vector2(w, mh)
 			col_shape.shape = rect_shape
 			col_shape.position = Vector2(w / 2.0, mh / 2.0)
+			var block := ColorRect.new()
+			block.color = Color(0.2, 0.6, 1.0, 0.9)
+			block.size = Vector2(w, mh)
+			block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			body.add_child(block)
 
 		body.add_child(col_shape)
 		body.global_position = pos_a
