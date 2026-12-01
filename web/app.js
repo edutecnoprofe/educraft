@@ -1010,6 +1010,9 @@ async function playSfx(key) {
 function blobToBase64(blob) {
 	return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
 }
+// El juego (export de Godot) vive en ../exports/ junto a la carpeta web/.
+// Ruta relativa: vale igual en GitHub Pages (/educraft/web/) y en local (serve.js).
+const GAME_URL = '../exports/';
 const POSTER_HTML = $('#game-poster') ? $('#game-poster').outerHTML : '';
 // Godot avisa con postMessage cuando el jugador sale del nivel: cerramos el juego
 // y volvemos al póster (en vez de ver el editor antiguo de Godot dentro del marco)
@@ -1040,7 +1043,7 @@ async function launchGame() {
 		if (e && /quota/i.test(e.name || '')) toast('Proyecto muy grande para lanzar directo; abre el editor interno.');
 	}
 	$('#game-poster')?.remove();
-	shell.appendChild(el(`<iframe id="game-frame" src="/game/" title="EduCraft" allow="autoplay; fullscreen; gamepad; serial" class="absolute inset-0 w-full h-full border-0 bg-[#f5f6ff]"></iframe>`));
+	shell.appendChild(el(`<iframe id="game-frame" src="${GAME_URL}" title="EduCraft" allow="autoplay; fullscreen; gamepad; serial" class="absolute inset-0 w-full h-full border-0 bg-[#f5f6ff]"></iframe>`));
 }
 document.addEventListener('click', async (e) => {
 	if (e.target.closest('#btn-launch')) launchGame();
@@ -1110,7 +1113,7 @@ function toast(msg) {
 			const { files } = await buildProject();
 			sessionStorage.setItem('educraft_zip_b64', await blobToBase64(await window.EduZip.create(files)));
 		} catch (e) { console.warn(e); }
-		location.href = '/game/';
+		location.href = GAME_URL;
 	}
 })();
 

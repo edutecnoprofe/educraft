@@ -42,11 +42,12 @@ const server = http.createServer((req, res) => {
 	try { urlPath = decodeURIComponent(req.url.split('?')[0]); }
 	catch (e) { urlPath = req.url.split('?')[0]; }
 
-	const isGame = urlPath === '/game' || urlPath.startsWith('/game/');
+	// El juego se sirve en /exports/ (misma estructura que GitHub Pages) y, por compatibilidad, en /game/
+	const isGame = /^\/(game|exports)(\/|$)/.test(urlPath);
 	let baseDir, rel;
 	if (isGame) {
 		baseDir = GAME_DIR;
-		rel = urlPath.replace(/^\/game\/?/, '') || 'index.html';
+		rel = urlPath.replace(/^\/(game|exports)\/?/, '') || 'index.html';
 	} else {
 		baseDir = ROOT;
 		rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\//, '');
@@ -82,6 +83,6 @@ server.listen(PORT, '127.0.0.1', () => {
 	console.log('  EduCraft — Creator Hub (desarrollo local)');
 	console.log('===============================================');
 	console.log(`  Web:   http://localhost:${PORT}/`);
-	console.log(`  Juego: http://localhost:${PORT}/game/`);
+	console.log(`  Juego: http://localhost:${PORT}/exports/`);
 	console.log('  Ctrl+C para parar.');
 });
