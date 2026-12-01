@@ -526,8 +526,23 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		_js_callback = JavaScriptBridge.create_callback(_on_file_received)
 		_js_zip_callback = JavaScriptBridge.create_callback(_on_zip_received)
+		_boot_from_web()   # si la web dejó un proyecto, cárgalo y juega directamente
 	else:
 		_load_editor_test("Idle")
+
+# Arranque directo desde la web: lee el ZIP (base64) que dejó el Creator Hub en
+# sessionStorage, lo importa y lanza el nivel sin pasar por la UI de configuración.
+func _boot_from_web() -> void:
+	var b64 := str(JavaScriptBridge.eval("window.sessionStorage.getItem('educraft_zip_b64') || ''"))
+	if b64 == "":
+		return
+	var bytes := Marshalls.base64_to_raw(b64)
+	if bytes.is_empty():
+		return
+	# Evita recargar el mismo proyecto si se reinicia el nivel
+	JavaScriptBridge.eval("window.sessionStorage.removeItem('educraft_zip_b64')")
+	_import_zip_from_bytes(bytes)
+	_on_btn_test_pressed()
 
 func _load_editor_test(anim: String) -> void:
 	var test_path := "res://spritesheet1.png"
@@ -1883,7 +1898,10 @@ func _open_web_zip_picker() -> void:
 
 func _on_zip_received(args: Array) -> void:
 	var buffer := JavaScriptBridge.js_buffer_to_packed_byte_array(args[0])
-	
+	_import_zip_from_bytes(buffer)
+
+# Importa un proyecto desde los bytes de un ZIP (usado por el picker y por el arranque web)
+func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 	# Save temporarily so ZIPReader can open it from path
 	var tmp_path := "user://proyecto_import.zip"
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)

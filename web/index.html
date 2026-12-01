@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EduCraft · Creator Hub</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet" />
+<script>
+	tailwind.config = {
+		darkMode: 'class',
+		theme: {
+			extend: {
+				colors: {
+					'primary': '#005da4', 'primary-dim': '#005190', 'primary-container': '#4fa4ff',
+					'on-primary': '#edf3ff', 'on-primary-container': '#002444',
+					'secondary': '#00693f', 'secondary-container': '#95f7bb', 'on-secondary-container': '#005e38',
+					'tertiary': '#725800', 'tertiary-container': '#fbd368', 'on-tertiary-container': '#5e4800',
+					'error': '#b31b25', 'error-container': '#fb5151', 'on-error': '#ffefee',
+					'surface': '#f5f6ff', 'surface-dim': '#c3d4ff', 'surface-bright': '#f5f6ff',
+					'surface-container-lowest': '#ffffff', 'surface-container-low': '#edf0ff',
+					'surface-container': '#e0e8ff', 'surface-container-high': '#d8e2ff', 'surface-container-highest': '#d0ddff',
+					'on-surface': '#1c2e51', 'on-surface-variant': '#4a5b80',
+					'outline': '#65779d', 'outline-variant': '#9badd7',
+					// dark
+					'd-surface': '#0a1430', 'd-surface-container-lowest': '#060e24',
+					'd-surface-container-low': '#121d3d', 'd-surface-container': '#16234a',
+					'd-surface-container-high': '#1d2d5a', 'd-on-surface': '#dbe3ff', 'd-on-surface-variant': '#a9bbe8',
+				},
+				borderRadius: { DEFAULT: '1rem', lg: '2rem', xl: '3rem', full: '9999px' },
+				fontFamily: {
+					headline: ['Plus Jakarta Sans', 'sans-serif'],
+					body: ['Be Vietnam Pro', 'sans-serif'],
+				},
+				boxShadow: {
+					ambient: '0 20px 40px rgba(28,46,81,0.08)',
+					card: '0 8px 24px rgba(28,46,81,0.06)',
+				},
+			},
+		},
+	};
+</script>
+<style>
+	html { scroll-behavior: smooth; }
+	body { font-family: 'Be Vietnam Pro', sans-serif; }
+	.material-symbols-rounded { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; user-select: none; }
+	.fill .material-symbols-rounded, .material-symbols-rounded.fill { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
+	.glass { background: rgba(255,255,255,0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+	.dark .glass { background: rgba(10,20,48,0.72); }
+	.view { display: none; animation: fade .35s ease both; }
+	.view.active { display: block; }
+	@keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+	::-webkit-scrollbar { width: 10px; height: 10px; }
+	::-webkit-scrollbar-thumb { background: #9badd7; border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+	.dark ::-webkit-scrollbar-thumb { background: #334670; background-clip: content-box; }
+	/* oculta scrollbar horizontal en el nav móvil pero deja scroll */
+	.no-sb::-webkit-scrollbar { display: none; }
+	.no-sb { scrollbar-width: none; }
+</style>
+</head>
+<body class="bg-surface text-on-surface dark:bg-d-surface dark:text-d-on-surface antialiased min-h-screen">
+
+<!-- ░░ Top App Bar ░░ -->
+<header class="fixed top-0 inset-x-0 z-50 glass shadow-sm">
+	<div class="flex items-center justify-between gap-4 px-4 sm:px-8 h-16 max-w-[1400px] mx-auto">
+		<button data-nav="home" class="flex items-center gap-2 group">
+			<span class="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm group-active:scale-95 transition">
+				<span class="material-symbols-rounded fill text-[20px]">stadia_controller</span>
+			</span>
+			<span class="font-headline font-extrabold text-xl tracking-tight text-primary dark:text-primary-container">EduCraft</span>
+		</button>
+
+		<nav class="hidden md:flex items-center gap-1" id="top-nav"></nav>
+
+		<div class="flex items-center gap-1">
+			<button id="theme-btn" title="Tema claro / oscuro" class="grid place-items-center w-10 h-10 rounded-full hover:bg-surface-container-high dark:hover:bg-d-surface-container transition active:scale-95">
+				<span class="material-symbols-rounded text-on-surface-variant dark:text-d-on-surface-variant">dark_mode</span>
+			</button>
+			<button class="grid place-items-center w-10 h-10 rounded-full hover:bg-surface-container-high dark:hover:bg-d-surface-container transition active:scale-95">
+				<span class="material-symbols-rounded fill text-primary dark:text-primary-container">account_circle</span>
+			</button>
+		</div>
+	</div>
+</header>
+
+<!-- ░░ Barra de proyecto (nombre + exportar/importar) ░░ -->
+<div class="fixed top-16 inset-x-0 z-40 glass border-b border-outline-variant/20">
+	<div class="flex items-center justify-between gap-3 px-4 sm:px-8 h-12 max-w-[1400px] mx-auto">
+		<label class="flex items-center gap-2 min-w-0 flex-1 max-w-sm">
+			<span class="material-symbols-rounded text-on-surface-variant dark:text-d-on-surface-variant text-[20px] shrink-0">videogame_asset</span>
+			<input id="game-name" type="text" maxlength="40" value="Mi Juego"
+				class="min-w-0 flex-1 bg-transparent font-headline font-bold text-base sm:text-lg text-on-surface dark:text-d-on-surface border-0 border-b-2 border-transparent hover:border-outline-variant/40 focus:border-primary focus:outline-none focus:ring-0 px-1 py-0.5 transition"
+				title="Nombre del juego (se usa para el archivo .zip)" />
+		</label>
+		<div class="flex items-center gap-2 shrink-0">
+			<button id="btn-import" class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full font-bold text-sm text-primary dark:text-primary-container hover:bg-surface-container-high dark:hover:bg-d-surface-container transition active:scale-95">
+				<span class="material-symbols-rounded text-[20px]">folder_open</span><span class="hidden sm:inline">Importar</span>
+			</button>
+			<button id="btn-export" class="flex items-center gap-1.5 px-3 sm:px-5 py-2 rounded-full font-bold text-sm bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm transition active:scale-95">
+				<span class="material-symbols-rounded text-[20px]">download</span><span class="hidden sm:inline">Exportar</span>
+			</button>
+		</div>
+	</div>
+</div>
+
+<!-- ░░ Layout ░░ -->
+<div class="pt-28 flex max-w-[1400px] mx-auto min-h-screen">
+
+	<!-- Side nav (desktop) -->
+	<aside class="hidden lg:flex flex-col w-64 shrink-0 sticky top-28 h-[calc(100vh-7rem)] p-4">
+		<div class="flex flex-col h-full bg-surface-container-low dark:bg-d-surface-container-low rounded-xl p-5 shadow-card">
+			<div class="px-2 mb-6">
+				<h2 class="font-headline text-lg font-bold text-primary dark:text-primary-container">Creator Hub</h2>
+				<p class="text-sm text-on-surface-variant dark:text-d-on-surface-variant">Taller de aprendiz</p>
+			</div>
+			<nav class="space-y-1 flex-1" id="side-nav"></nav>
+			<div class="mt-4 bg-surface-container-lowest dark:bg-d-surface-container rounded-xl p-4">
+				<div class="flex items-center gap-2 mb-2">
+					<span class="material-symbols-rounded fill text-tertiary text-[20px]">star</span>
+					<span class="text-xs font-bold uppercase tracking-wider text-on-surface-variant dark:text-d-on-surface-variant">Tu progreso</span>
+				</div>
+				<div class="w-full h-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low overflow-hidden">
+					<div id="progress-bar" class="h-full bg-gradient-to-r from-primary to-primary-container transition-all duration-500" style="width:10%"></div>
+				</div>
+				<p id="progress-label" class="text-xs text-on-surface-variant dark:text-d-on-surface-variant mt-2">Empieza subiendo tu personaje</p>
+			</div>
+		</div>
+	</aside>
+
+	<!-- Main -->
+	<main class="flex-1 min-w-0 px-4 sm:px-8 pb-28 lg:pb-12">
+
+		<!-- ───────── Vista: Inicio ───────── -->
+		<section id="view-home" class="view active">
+			<div class="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary to-primary-dim text-on-primary mt-6 p-8 sm:p-12 shadow-ambient">
+				<div class="absolute -top-16 -right-10 w-72 h-72 bg-white/10 rounded-full blur-3xl"></div>
+				<div class="absolute -bottom-20 -left-10 w-80 h-80 bg-primary-container/30 rounded-full blur-3xl"></div>
+				<div class="relative max-w-2xl">
+					<span class="inline-flex items-center gap-2 text-sm font-bold tracking-widest uppercase bg-white/15 rounded-full px-3 py-1 mb-5">
+						<span class="material-symbols-rounded text-[18px]">bolt</span> Crea · Configura · Juega
+					</span>
+					<h1 class="font-headline text-4xl sm:text-6xl font-extrabold leading-[1.05] tracking-tight">
+						Diseña tu juego de <span class="text-tertiary-container">plataformas</span>.
+					</h1>
+					<p class="text-on-primary/80 text-lg mt-5 max-w-xl">
+						Sube tu personaje, elige el mundo y dale vida con tu placa <b>micro:bit</b>. EduCraft arma el juego por ti.
+					</p>
+					<div class="flex flex-wrap gap-3 mt-8">
+						<button data-nav="character" class="bg-surface-container-lowest text-primary font-bold px-7 py-4 rounded-xl shadow-lg flex items-center gap-2 active:scale-95 transition">
+							<span class="material-symbols-rounded fill">add_circle</span> Empezar a crear
+						</button>
+						<button data-nav="play" class="bg-white/15 hover:bg-white/25 text-on-primary font-bold px-7 py-4 rounded-xl flex items-center gap-2 active:scale-95 transition">
+							<span class="material-symbols-rounded fill">play_arrow</span> Jugar demo
+						</button>
+					</div>
+				</div>
+			</div>
+
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6" id="home-steps"></div>
+
+			<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+				<div class="lg:col-span-2 bg-surface-container-lowest dark:bg-d-surface-container rounded-xl p-8 shadow-card">
+					<h3 class="font-headline text-2xl font-bold mb-2">¿Cómo funciona?</h3>
+					<p class="text-on-surface-variant dark:text-d-on-surface-variant mb-6 max-w-xl">Un flujo pensado para el aula: cada paso es una tarjeta clara y sin agobios.</p>
+					<ol class="space-y-4" id="home-howto"></ol>
+				</div>
+				<div class="bg-gradient-to-br from-secondary to-secondary/80 text-on-error rounded-xl p-8 shadow-card relative overflow-hidden">
+					<div class="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+					<span class="material-symbols-rounded fill text-[40px] text-secondary-container">developer_board</span>
+					<h4 class="font-headline text-2xl font-extrabold mt-3 mb-2 text-white">Con tu placa</h4>
+					<p class="text-white/85">Conecta una micro:bit o EchidnaBlack y controla el juego con sensores reales: inclinación, luz, botones…</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ───────── Vista: Personaje ───────── -->
+		<section id="view-character" class="view">
+			<div class="mt-6 mb-8">
+				<span class="text-primary dark:text-primary-container font-bold text-sm tracking-widest uppercase mb-2 block">Paso 1 · La base</span>
+				<h1 class="font-headline text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-2xl">
+					Da vida a tu <span class="text-primary dark:text-primary-container">personaje</span>.
+				</h1>
+				<p class="text-on-surface-variant dark:text-d-on-surface-variant text-lg mt-3 max-w-xl">
+					Sube una tira de sprites (spritesheet) para cada estado. Nosotros nos encargamos del recorte y la animación.
+				</p>
+			</div>
+
+			<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5" id="char-grid"></div>
+
+			<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
+				<div class="lg:col-span-2 bg-surface-container-lowest dark:bg-d-surface-container rounded-xl p-8 shadow-card">
+					<h4 class="font-headline text-2xl font-bold mb-4">Consejos para los sprites</h4>
+					<ul class="space-y-3">
+						<li class="flex items-start gap-3"><span class="material-symbols-rounded fill text-secondary">check_circle</span><span class="text-on-surface-variant dark:text-d-on-surface-variant">Formato PNG con fondo transparente.</span></li>
+						<li class="flex items-start gap-3"><span class="material-symbols-rounded fill text-secondary">check_circle</span><span class="text-on-surface-variant dark:text-d-on-surface-variant">Cuadros (frames) en una sola fila horizontal.</span></li>
+						<li class="flex items-start gap-3"><span class="material-symbols-rounded fill text-secondary">check_circle</span><span class="text-on-surface-variant dark:text-d-on-surface-variant">Misma orientación en todos los estados.</span></li>
+					</ul>
+				</div>
+				<div class="bg-primary text-on-primary rounded-xl p-8 shadow-card relative overflow-hidden flex flex-col justify-between">
+					<div class="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+					<div class="relative">
+						<h4 class="font-headline text-2xl font-extrabold mb-2">¿Sin sprites?</h4>
+						<p class="text-on-primary/80">Usa el personaje de ejemplo y continúa. Podrás cambiarlo cuando quieras.</p>
+					</div>
+					<button id="btn-demo-char" class="relative mt-6 bg-surface-container-lowest text-primary px-6 py-3 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition">
+						<span class="material-symbols-rounded fill">auto_awesome</span> Usar ejemplo
+					</button>
+				</div>
+			</div>
+		</section>
+
+		<!-- ───────── Vista: Mundo (Fondo / Plataformas / Objetos) ───────── -->
+		<section id="view-world" class="view">
+			<div class="mt-6 mb-5">
+				<span class="text-secondary font-bold text-sm tracking-widest uppercase mb-2 block">Paso 2 · El escenario</span>
+				<h1 class="font-headline text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">Tu <span class="text-secondary">mundo</span>.</h1>
+			</div>
+
+			<!-- Sub-pestañas -->
+			<div class="flex gap-1 p-1 mb-6 rounded-full bg-surface-container-low dark:bg-d-surface-container-low w-fit max-w-full overflow-x-auto no-sb" id="world-subtabs">
+				<button data-subtab="fondo"    class="px-5 py-2 rounded-full font-headline font-bold text-sm whitespace-nowrap transition">Fondo</button>
+				<button data-subtab="platform" class="px-5 py-2 rounded-full font-headline font-bold text-sm whitespace-nowrap transition">Plataformas</button>
+				<button data-subtab="objetos"  class="px-5 py-2 rounded-full font-headline font-bold text-sm whitespace-nowrap transition">Objetos</button>
+			</div>
+
+			<!-- Sub-panel: Fondo -->
+			<div id="sub-fondo" class="subpanel">
+				<div class="flex justify-end mb-4">
+					<button id="btn-add-layer" class="bg-gradient-to-br from-secondary to-secondary/80 text-white font-bold px-5 py-3 rounded-xl flex items-center gap-2 active:scale-95 transition shadow-sm">
+						<span class="material-symbols-rounded">add_photo_alternate</span> Añadir capa
+					</button>
+				</div>
+				<div class="bg-surface-container-lowest dark:bg-d-surface-container rounded-xl p-5 shadow-card mb-6">
+					<div class="flex flex-wrap items-center gap-6">
+						<div>
+							<h3 class="font-headline font-bold mb-2">Cielo</h3>
+							<div class="flex items-center gap-4">
+								<label class="flex items-center gap-2 text-sm text-on-surface-variant dark:text-d-on-surface-variant">Arriba
+									<input id="sky-top" type="color" value="#8ec5ff" class="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer" /></label>
+								<label class="flex items-center gap-2 text-sm text-on-surface-variant dark:text-d-on-surface-variant">Abajo
+									<input id="sky-bot" type="color" value="#e9f3ff" class="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer" /></label>
+							</div>
+						</div>
+						<div class="flex-1 min-w-[200px]">
+							<h3 class="font-headline font-bold mb-2">Vista previa</h3>
+							<div id="parallax-preview" class="relative h-28 rounded-lg overflow-hidden shadow-inner"></div>
+						</div>
+					</div>
+				</div>
+				<div id="parallax-layers" class="space-y-4"></div>
+				<div id="parallax-empty" class="hidden text-center py-16 text-on-surface-variant dark:text-d-on-surface-variant">
+					<span class="material-symbols-rounded text-[48px] opacity-40">wallpaper</span>
+					<p class="mt-2">Sin capas todavía. Pulsa <b>Añadir capa</b> para subir una imagen de fondo.</p>
+				</div>
+			</div>
+
+			<!-- Sub-panel: Plataformas -->
+			<div id="sub-platform" class="subpanel hidden">
+				<div class="flex flex-col lg:flex-row gap-5">
+					<div class="lg:w-60 shrink-0 space-y-4">
+						<div>
+							<h3 class="font-headline font-bold mb-2 flex items-center gap-2"><span class="material-symbols-rounded text-secondary text-[20px]">grid_view</span> Bloques</h3>
+							<div id="plat-palette" class="grid grid-cols-5 lg:grid-cols-4 gap-2"></div>
+							<button id="plat-add" class="mt-2 w-full py-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low text-primary dark:text-primary-container font-bold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition"><span class="material-symbols-rounded text-[18px]">add</span>Subir bloque</button>
+						</div>
+						<div class="flex gap-2">
+							<button data-tool="platform:erase" class="flex-1 py-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low font-bold text-sm flex items-center justify-center gap-1 active:scale-95"><span class="material-symbols-rounded text-[18px]">ink_eraser</span>Borrar</button>
+							<button data-tool="platform:spawn" class="flex-1 py-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low font-bold text-sm flex items-center justify-center gap-1 active:scale-95"><span class="material-symbols-rounded text-[18px]">flag</span>Inicio</button>
+						</div>
+						<p class="text-xs text-on-surface-variant dark:text-d-on-surface-variant">Pinta con el ratón; arrastra para rellenar. La bandera marca dónde empieza el jugador.</p>
+
+						<!-- Plataformas móviles -->
+						<div class="pt-3 border-t border-outline-variant/20">
+							<h3 class="font-headline font-bold mb-2 flex items-center gap-2"><span class="material-symbols-rounded text-primary text-[20px]">swap_horiz</span> Plataformas móviles</h3>
+							<button data-tool="platform:moving" class="w-full py-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low font-bold text-sm flex items-center justify-center gap-1 active:scale-95"><span class="material-symbols-rounded text-[18px]">add_location_alt</span>Añadir móvil (clic A → clic B)</button>
+							<div class="flex items-center gap-2 mt-2">
+								<div id="platmov-thumb" class="w-10 h-10 rounded-lg bg-surface-container dark:bg-d-surface-container-low grid place-items-center overflow-hidden shrink-0"></div>
+								<button id="platmov-add" class="flex-1 py-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low text-primary dark:text-primary-container font-bold text-xs active:scale-95">Textura de la móvil</button>
+							</div>
+							<div id="platmov-list" class="mt-2 space-y-1"></div>
+						</div>
+					</div>
+					<div class="flex-1 min-w-0 overflow-auto rounded-xl bg-surface-container dark:bg-d-surface-container-low p-2 shadow-inner">
+						<canvas id="platform-canvas" class="block" style="image-rendering:pixelated; cursor:crosshair"></canvas>
+					</div>
+				</div>
+			</div>
+
+			<!-- Sub-panel: Objetos -->
+			<div id="sub-objetos" class="subpanel hidden">
+				<div class="flex flex-col lg:flex-row gap-5">
+					<div class="lg:w-72 shrink-0 space-y-4">
+						<div>
+							<h3 class="font-headline font-bold mb-2 flex items-center gap-2"><span class="material-symbols-rounded text-tertiary text-[20px]">category</span> Objetos</h3>
+							<div id="obj-palette" class="grid grid-cols-5 lg:grid-cols-4 gap-2"></div>
+							<button id="obj-add" class="mt-2 w-full py-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low text-primary dark:text-primary-container font-bold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition"><span class="material-symbols-rounded text-[18px]">add</span>Subir objeto</button>
+						</div>
+						<button data-tool="objetos:erase" class="w-full py-2 rounded-full bg-surface-container-high dark:bg-d-surface-container-low font-bold text-sm flex items-center justify-center gap-1 active:scale-95"><span class="material-symbols-rounded text-[18px]">ink_eraser</span>Borrar</button>
+						<div id="obj-props" class="bg-surface-container-lowest dark:bg-d-surface-container rounded-xl p-4 shadow-card text-sm"></div>
+					</div>
+					<div class="flex-1 min-w-0 overflow-auto rounded-xl bg-surface-container dark:bg-d-surface-container-low p-2 shadow-inner">
+						<canvas id="objetos-canvas" class="block" style="image-rendering:pixelated; cursor:crosshair"></canvas>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ───────── Vista: Sonido (Música + Efectos) ───────── -->
+		<section id="view-audio" class="view">
+			<div class="mt-6 mb-6">
+				<span class="text-tertiary font-bold text-sm tracking-widest uppercase mb-2 block">Paso 3 · El ambiente</span>
+				<h1 class="font-headline text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">Música y <span class="text-tertiary">sonidos</span>.</h1>
+			</div>
+
+			<!-- Música: secuenciador -->
+			<div class="bg-surface-container-lowest dark:bg-d-surface-container rounded-xl p-5 sm:p-6 shadow-card mb-6">
+				<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+					<h3 class="font-headline text-xl font-bold flex items-center gap-2"><span class="material-symbols-rounded fill text-tertiary">piano</span> Secuenciador</h3>
+					<div class="flex items-center gap-2">
+						<button id="music-play" class="grid place-items-center w-11 h-11 rounded-full bg-gradient-to-br from-tertiary to-tertiary-container text-white shadow-sm active:scale-95 transition"><span class="material-symbols-rounded fill">play_arrow</span></button>
+						<button id="music-clear" title="Vaciar" class="grid place-items-center w-11 h-11 rounded-full bg-surface-container-high dark:bg-d-surface-container-low text-on-surface-variant dark:text-d-on-surface-variant active:scale-95 transition"><span class="material-symbols-rounded">delete_sweep</span></button>
+						<button id="music-cols" title="16 / 32 pasos" class="px-4 h-11 rounded-full bg-surface-container-high dark:bg-d-surface-container-low font-bold text-sm text-on-surface-variant dark:text-d-on-surface-variant active:scale-95 transition">16</button>
+					</div>
+				</div>
+				<div class="flex items-center gap-3 mb-4 max-w-sm">
+					<span class="text-sm font-bold text-on-surface-variant dark:text-d-on-surface-variant whitespace-nowrap">Tempo <span id="bpm-val">120</span></span>
+					<input id="bpm-slider" type="range" min="60" max="200" value="120" class="flex-1 accent-tertiary h-1.5" />
+				</div>
+				<div id="music-grid-wrap" class="overflow-x-auto no-sb -mx-1 px-1">
+					<div id="music-grid" class="inline-block select-none"></div>
+				</div>
+			</div>
+
+			<!-- Efectos -->
+			<h3 class="font-headline text-xl font-bold mb-3 flex items-center gap-2"><span class="material-symbols-rounded fill text-primary">graphic_eq</span> Efectos de sonido</h3>
+			<div class="grid grid-cols-1 sm:grid-cols-3 gap-5" id="sfx-grid"></div>
+		</section>
+
+		<!-- ───────── Vista: Jugar ───────── -->
+		<section id="view-play" class="view">
+			<div class="mt-6 mb-5 flex flex-wrap items-end justify-between gap-4">
+				<div>
+					<span class="text-primary dark:text-primary-container font-bold text-sm tracking-widest uppercase mb-2 block">¡A jugar!</span>
+					<h1 class="font-headline text-4xl sm:text-5xl font-extrabold tracking-tight">Tu juego, en marcha.</h1>
+				</div>
+				<button id="btn-fullscreen" class="bg-surface-container-high dark:bg-d-surface-container text-primary dark:text-primary-container font-bold px-5 py-3 rounded-xl flex items-center gap-2 active:scale-95 transition">
+					<span class="material-symbols-rounded">fullscreen</span> Pantalla completa
+				</button>
+			</div>
+
+			<div id="game-shell" class="relative rounded-xl overflow-hidden shadow-ambient bg-[#f5f6ff] aspect-[11/7] w-full">
+				<div id="game-poster" class="absolute inset-0 grid place-items-center bg-gradient-to-br from-surface-container to-surface-container-high dark:from-d-surface-container dark:to-d-surface-container-low text-center p-6">
+					<div>
+						<span class="material-symbols-rounded fill text-primary dark:text-primary-container text-[64px]">sports_esports</span>
+						<h3 class="font-headline text-2xl font-bold mt-3 mb-2">¿List@ para jugar?</h3>
+						<p class="text-on-surface-variant dark:text-d-on-surface-variant max-w-sm mx-auto mb-6">Cargaremos el motor del juego (Godot). La primera vez tarda unos segundos.</p>
+						<button id="btn-launch" class="bg-gradient-to-br from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl shadow-lg inline-flex items-center gap-2 active:scale-95 transition">
+							<span class="material-symbols-rounded fill">play_arrow</span> Lanzar juego
+						</button>
+					</div>
+				</div>
+				<!-- el iframe del juego se inyecta aquí al pulsar lanzar -->
+			</div>
+			<p class="text-sm text-on-surface-variant dark:text-d-on-surface-variant mt-4 flex items-center gap-2">
+				<span class="material-symbols-rounded text-[18px]">info</span>
+				Al lanzar, el motor Godot arranca <b>directo a tu nivel</b> con la configuración que has hecho en la web.
+			</p>
+		</section>
+
+	</main>
+</div>
+
+<!-- ░░ Consola flotante / Bottom nav (móvil) ░░ -->
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-50 glass border-t border-outline-variant/20" id="bottom-nav"></nav>
+
+<!-- Inputs ocultos -->
+<input type="file" id="file-input" accept="image/png,image/*" class="hidden" />
+<input type="file" id="img-input" accept="image/png,image/*" class="hidden" />
+<input type="file" id="audio-input" accept="audio/*,.wav,.ogg,.mp3" class="hidden" />
+<input type="file" id="zip-input" accept=".zip,application/zip" class="hidden" />
+
+<script src="lib/zip.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
