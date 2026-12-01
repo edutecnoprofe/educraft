@@ -1027,7 +1027,8 @@ function closeGame() {
 	if (POSTER_HTML && !$('#game-poster')) $('#game-shell').insertAdjacentHTML('afterbegin', POSTER_HTML);
 	if (window.Eventos) window.Eventos.despuesDeJugar();
 }
-async function launchGame() {
+// opts.zipBlob: jugar ese ZIP (p. ej. la demo) en lugar del proyecto del editor
+async function launchGame(opts = {}) {
 	const shell = $('#game-shell'); if ($('#game-frame')) return;
 	const poster = $('#game-poster');
 	if (poster) poster.innerHTML = `<div class="text-center"><span class="material-symbols-rounded fill text-primary dark:text-primary-container text-[48px] animate-pulse">deployed_code</span><p class="mt-3 font-headline font-bold">Preparando tu juego…</p></div>`;
@@ -1035,8 +1036,9 @@ async function launchGame() {
 	if (window.Eventos) await window.Eventos.antesDeJugar();
 	// Construye el proyecto y déjalo en sessionStorage para que Godot lo lea y juegue directo
 	try {
-		const { files } = await buildProject();
-		const b64 = await blobToBase64(await window.EduZip.create(files));
+		let zip = opts.zipBlob;
+		if (!zip) { const { files } = await buildProject(); zip = await window.EduZip.create(files); }
+		const b64 = await blobToBase64(zip);
 		sessionStorage.setItem('educraft_zip_b64', b64);
 	} catch (e) {
 		console.warn('No se pudo preparar el proyecto; se abrirá el editor del juego.', e);
@@ -1045,7 +1047,19 @@ async function launchGame() {
 	$('#game-poster')?.remove();
 	shell.appendChild(el(`<iframe id="game-frame" src="${GAME_URL}" title="EduCraft" allow="autoplay; fullscreen; gamepad; serial" class="absolute inset-0 w-full h-full border-0 bg-[#f5f6ff]"></iframe>`));
 }
+// «Jugar demo» (portada): juega web/demo/demo.zip sin tocar el proyecto del editor
+async function playDemo() {
+	go('play');
+	closeGame();
+	try {
+		const res = await fetch('demo/demo.zip');
+		if (!res.ok) throw new Error('HTTP ' + res.status);
+		await launchGame({ zipBlob: await res.blob() });
+		toast('Jugando la demo · tu proyecto no se ha tocado');
+	} catch (err) { console.error(err); toast('No se pudo cargar la demo'); }
+}
 document.addEventListener('click', async (e) => {
+	if (e.target.closest('#btn-play-demo')) { playDemo(); return; }
 	if (e.target.closest('#btn-launch')) launchGame();
 	if (e.target.closest('#btn-fullscreen')) { const shell = $('#game-shell'); if (!$('#game-frame')) await launchGame(); shell.requestFullscreen?.(); }
 });
