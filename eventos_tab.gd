@@ -139,6 +139,8 @@ var _js_callback = null
 var _held_actions := []
 var _tamano := {"fuente": "", "invertir": false}   # control continuo del tamaño
 var _moviles := {"fuente": "", "invertir": false}  # control continuo de las plataformas móviles
+var _mover := {"fuente": "", "invertir": false}    # control continuo de andar izquierda/derecha
+var _mover_dir := ""                               # acción pulsada por ese control
 var _tamano_ultimo := 1.0
 var _ultimo_mon := {}
 
@@ -736,6 +738,7 @@ func _fuente_valor(fuente: String, d: Dictionary) -> float:
 
 func _actualizar_tamano(d: Dictionary) -> void:
 	# Plataformas móviles: el sensor marca hacia dónde y cuán rápido se mueven
+	_actualizar_mover(d)
 	var fm: String = _moviles["fuente"]
 	if fm != "":
 		var tm := _fuente_valor(fm, d)
@@ -745,6 +748,26 @@ func _actualizar_tamano(d: Dictionary) -> void:
 	var t := _fuente_valor(fuente, d)
 	if _tamano["invertir"]: t = -t
 	_set_tamano(pow(2.0, t))          # -1 → x0.5, 0 → x1, 1 → x2
+
+## Andar a izquierda/derecha según un sensor: la inclinación marca sentido y velocidad.
+func _actualizar_mover(d: Dictionary) -> void:
+	var f: String = _mover["fuente"]
+	if f == "": return
+	var t := _fuente_valor(f, d)
+	if _mover["invertir"]: t = -t
+	var accion := ""
+	if t <= -0.12: accion = "ui_left"
+	elif t >= 0.12: accion = "ui_right"
+	if _mover_dir != "" and _mover_dir != accion:
+		Input.action_release(_mover_dir)
+	_mover_dir = accion
+	if accion != "":
+		Input.action_press(accion, clampf(absf(t) * 1.3, 0.25, 1.0))   # más inclinación, más rápido
+
+func _soltar_mover() -> void:
+	if _mover_dir != "":
+		Input.action_release(_mover_dir)
+		_mover_dir = ""
 
 func _set_tamano(k: float) -> void:
 	if _bar_tamano:
@@ -987,6 +1010,7 @@ func _on_state_change(state: String) -> void:
 		for w in _chips: _set_chip(w, false)
 		_set_tamano(1.0)
 		Events.moving_control = 0.0
+		_soltar_mover()
 	_opt_placa.disabled = _connected
 	_lbl_estado.text = "Conectado" if _connected else "Desconectado"
 	_lbl_estado.add_theme_color_override("font_color", Color("#06a77d") if _connected else C_TEXT)
@@ -1139,6 +1163,7 @@ func get_eventos_data() -> Dictionary:
 		"umbrales": _umbrales.duplicate(),
 		"tamano": _tamano.duplicate(),
 		"moviles": _moviles.duplicate(),
+		"mover": _mover.duplicate(),
 	}
 
 func load_eventos_data(d: Dictionary) -> void:
@@ -1162,6 +1187,11 @@ func load_eventos_data(d: Dictionary) -> void:
 		for k in _sliders: _sync_slider(k)
 		_refresh_thresholds()
 		if _connected: _send_umbrales()
+	_soltar_mover()
+	_mover = {"fuente": "", "invertir": false}
+	if d.has("mover") and typeof(d["mover"]) == TYPE_DICTIONARY:
+		_mover["fuente"] = str(d["mover"].get("fuente", ""))
+		_mover["invertir"] = bool(d["mover"].get("invertir", false))
 	_moviles = {"fuente": "", "invertir": false}
 	if d.has("moviles") and typeof(d["moviles"]) == TYPE_DICTIONARY:
 		_moviles["fuente"] = str(d["moviles"].get("fuente", ""))

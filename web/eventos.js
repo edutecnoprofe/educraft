@@ -65,7 +65,7 @@ const RGB = [['ROJO', 'rojo', '#ef4444'], ['NARANJA', 'naranja', '#f97316'], ['A
 const SEQS = [['CELEBRA', 'celebración (verde y pitidos)'], ['ALARMA', 'alarma (rojo y pitidos)'], ['SEMAFORO', 'semáforo']];
 const FUENTES = [['jy', 'el joystick arriba / abajo'], ['jx', 'el joystick izquierda / derecha'], ['ay', 'inclinar delante / atrás'], ['ax', 'inclinar izquierda / derecha'], ['luz', 'el nivel de luz']];
 const UMBRALES_DEF = { joy: 300, luz: -1, micro: -1, incl: 0.45, agitar: 1.8, temp: 30 };
-const CONT = ['tamano', 'moviles'];   // bloques continuos: van sueltos, como un «Cuando…»
+const CONT = ['mover', 'tamano', 'moviles'];   // bloques continuos: van sueltos, como un «Cuando…»
 const isCont = (h) => !!h && CONT.includes(h.t);
 const PLACA_LBL = { echidna: 'Echidna Black2', microbit: 'micro:bit', texto: 'Arduino / otra' };
 
@@ -153,11 +153,12 @@ function cmdOf(b) {
 function toGodot() {
 	const st = E(); const set = st.porPlaca[st.placa];
 	const word_actions = [];
-	let tamano = { fuente: '', invertir: false }, moviles = { fuente: '', invertir: false };
+	let tamano = { fuente: '', invertir: false }, moviles = { fuente: '', invertir: false }, mover = { fuente: '', invertir: false };
 	for (const sc of set.entrada) {
 		if (!sc.hat) continue;
 		if (sc.hat.t === 'tamano') { tamano = { fuente: sc.hat.f || 'ay', invertir: !!sc.hat.inv }; continue; }
 		if (sc.hat.t === 'moviles') { moviles = { fuente: sc.hat.f || 'ax', invertir: !!sc.hat.inv }; continue; }
+		if (sc.hat.t === 'mover') { mover = { fuente: sc.hat.f || 'ax', invertir: !!sc.hat.inv }; continue; }
 		const kw = String(sc.hat.v || '').trim(); if (!kw) continue;
 		for (const b of sc.blocks) if (b.t === 'accion') word_actions.push({ keyword: kw, action: b.v });
 	}
@@ -168,7 +169,7 @@ function toGodot() {
 		if (!cmds.length) continue;
 		keywords[sc.hat.v] = keywords[sc.hat.v] ? keywords[sc.hat.v] + ',' + cmds.join(',') : cmds.join(',');
 	}
-	return { placa: st.placa, keywords, word_actions, umbrales: Object.assign({}, st.umbrales), tamano, moviles,
+	return { placa: st.placa, keywords, word_actions, umbrales: Object.assign({}, st.umbrales), tamano, moviles, mover,
 		web: { porPlaca: st.porPlaca } };
 }
 function parseCmd(c) {
@@ -199,6 +200,7 @@ function fromGodot(cfg) {
 			ent.push(S(30 + (i % 2) * 370, 60 + Math.floor(i / 2) * 140, hat, acts)); i++;
 		}
 		if (cfg.tamano && cfg.tamano.fuente) { ent.push(S(30 + (i % 2) * 370, 60 + Math.floor(i / 2) * 140, { t: 'tamano', f: cfg.tamano.fuente, inv: !!cfg.tamano.invertir })); i++; }
+		if (cfg.mover && cfg.mover.fuente) { ent.push(S(30 + (i % 2) * 370, 60 + Math.floor(i / 2) * 140, { t: 'mover', f: cfg.mover.fuente, inv: !!cfg.mover.invertir })); i++; }
 		if (cfg.moviles && cfg.moviles.fuente) { ent.push(S(30 + (i % 2) * 370, 60 + Math.floor(i / 2) * 140, { t: 'moviles', f: cfg.moviles.fuente, inv: !!cfg.moviles.invertir })); i++; }
 		i = 0;
 		for (const ev of GAME_EVENTS) {
@@ -421,6 +423,7 @@ function blockInner(b, isHat) {
 				return `<span class="material-symbols-rounded text-[18px]">bolt</span><span>Cuando ${g.label}</span>${sel('v', g.words.map(w => [w, WORD_TXT[w]]), b.v)}`;
 			}
 			case 'texto': return `<span class="material-symbols-rounded text-[18px]">bolt</span><span>Cuando la placa envía</span>${txt('v', b.v, 'w-24')}`;
+			case 'mover': return `<span class="material-symbols-rounded text-[18px]">directions_walk</span><span>Mover al personaje según</span>${sel('f', FUENTES, b.f || 'ax')}${invChk(b)}`;
 			case 'tamano': return `<span class="material-symbols-rounded text-[18px]">open_in_full</span><span>Tamaño del personaje según</span>${sel('f', FUENTES, b.f || 'ay')}${invChk(b)}`;
 			case 'moviles': return `<span class="material-symbols-rounded text-[18px]">swap_horiz</span><span>Plataformas móviles según</span>${sel('f', FUENTES, b.f || 'ax')}${invChk(b)}`;
 			case 'juego': return `<span class="material-symbols-rounded text-[18px]">bolt</span><span>Cuando el jugador</span>${sel('v', GAME_EVENTS.map(e => [e.id, e.label]), b.v)}`;
@@ -452,7 +455,7 @@ function paletteDefs(kind) {
 		else cats.push({ cat: 'evento', items: [{ hat: true, b: { t: 'texto', v: 'A' } }] });
 		cats.push({ cat: 'mov', items: ACTIONS.filter(a => a.cat === 'mov').map(a => ({ b: { t: 'accion', v: a.id } })) });
 		cats.push({ cat: 'juego', items: ACTIONS.filter(a => a.cat === 'juego').map(a => ({ b: { t: 'accion', v: a.id } })) });
-		if (echidna) cats.push({ cat: 'cont', items: [{ hat: true, b: { t: 'tamano', f: 'ay', inv: false } }, { hat: true, b: { t: 'moviles', f: 'ax', inv: false } }] });
+		if (echidna) cats.push({ cat: 'cont', items: [{ hat: true, b: { t: 'mover', f: 'ax', inv: false } }, { hat: true, b: { t: 'tamano', f: 'ay', inv: false } }, { hat: true, b: { t: 'moviles', f: 'ax', inv: false } }] });
 		return cats;
 	}
 	const cats = [{ cat: 'evento', items: [{ hat: true, b: { t: 'juego', v: 'jumped' } }] }];
@@ -700,7 +703,8 @@ function openHelp() {
 				${sec('3. Lo que el juego hace (bloques de Placa → Juego)', tbl(['Bloque', 'Qué pasa en el juego'], ACTIONS.map(a => [a.label, ACTION_DESC[a.id]])))}
 				${sec('4. Lo que el juego manda a la placa (bloques de Juego → Placa)', tbl(['Comando', 'Componente', 'Qué hace'], cmdRows))}
 				${sec('5. Bloques continuos (verdes)', `<p class="text-sm">Funcionan solos, sin engancharlos a nada, mientras se juega con la placa conectada.</p>
-					<ul class="text-sm list-disc pl-5 mt-2 space-y-1"><li><b>«Tamaño del personaje según…»</b>: el sensor cambia el tamaño poco a poco, de la mitad (×½) en un extremo al doble (×2) en el otro; en reposo, tamaño normal. Al crecer salta más alto y anda algo más despacio.</li>
+					<ul class="text-sm list-disc pl-5 mt-2 space-y-1"><li><b>«Mover al personaje según…»</b>: el personaje anda a la izquierda o a la derecha según el sensor; cuanto más inclinas (o mueves el joystick), más rápido. En reposo se para.</li>
+					<li><b>«Tamaño del personaje según…»</b>: el sensor cambia el tamaño poco a poco, de la mitad (×½) en un extremo al doble (×2) en el otro; en reposo, tamaño normal. Al crecer salta más alto y anda algo más despacio.</li>
 					<li><b>«Plataformas móviles según…»</b>: las plataformas móviles dejan de ir y volver solas. Inclina (o mueve el joystick) hacia un lado y avanzan hacia un extremo (A→B); hacia el otro, vuelven. Cuanto más inclinas, más rápido. En reposo se quedan quietas. Sin placa conectada siguen yendo y volviendo.</li>
 					<li><b>«Invertir»</b> cambia el sentido.</li></ul>`)}
 				${sec('6. micro:bit y Arduino', `<p class="text-sm">Programa tu placa para que envíe una palabra por el puerto serie y úsala en <b>«Cuando la placa envía…»</b>.<br>MakeCode: <code>serial → write line "PALABRA"</code> · MicroPython: <code>print("PALABRA")</code> · Arduino: <code>Serial.begin(9600); Serial.println("PALABRA");</code><br>Para recibir del juego usa el bloque <b>«Enviar el texto»</b>: llega una línea de texto.</p>`)}
