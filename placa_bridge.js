@@ -91,14 +91,28 @@
 	function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 	// ── Conexión ────────────────────────────────────────────────────────────
-	window.conectarPlaca = async function (tipo) {
+	// Conecta sin preguntar a un puerto que el usuario ya autorizó en esta web
+	// (navigator.serial.getPorts). Lo usa el juego cuando lo lanza el Creator Hub.
+	window.conectarPlacaAuto = async function (tipo) {
+		if (!('serial' in navigator)) return false;
+		const cfg = PLACAS[tipo] || PLACAS.texto;
+		const ports = await navigator.serial.getPorts();
+		const vids = cfg.filtros.map(f => f.usbVendorId);
+		const port = ports.find(p => !vids.length || vids.includes(p.getInfo().usbVendorId)) || ports[0];
+		if (!port) { cb('INFO:No hay ninguna placa autorizada todavía. Pulsa «Conectar placa».'); return false; }
+		await window.conectarPlaca(tipo, port);
+		return true;
+	};
+
+	window.conectarPlaca = async function (tipo, portElegido) {
 		if (!('serial' in navigator)) {
 			cb('ERR:Este navegador no tiene WebSerial. Usa Chrome, Edge o Chromium.');
 			return;
 		}
+		if (st.port) await window.desconectarPlaca();
 		const cfg = PLACAS[tipo] || PLACAS.texto;
-		let port;
-		try {
+		let port = portElegido;
+		if (!port) try {
 			port = await navigator.serial.requestPort({ filters: cfg.filtros });
 		} catch (e) {
 			console.warn('requestPort', e);
@@ -115,6 +129,7 @@
 			return;
 		}
 		ocultarBoton();
+		window.placaTipo = tipo;
 		try {
 			await port.open({ baudRate: cfg.baud });
 		} catch (e) {
@@ -378,6 +393,7 @@
 	}
 
 	window.placaComandos = Object.keys(COMANDOS).sort();
+	window.placaConectada = () => !!st.port;
 	window.placaPin = PIN;    // para depurar desde la consola
 	window.placaEstado = st;
 })();

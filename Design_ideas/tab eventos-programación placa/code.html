@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SpriteCraft - Game Level Preview</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800;900&amp;family=Be+Vietnam+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-error": "#ffefee",
+                    "on-tertiary": "#fff1d7",
+                    "on-tertiary-fixed": "#473600",
+                    "surface-tint": "#005da4",
+                    "inverse-surface": "#000d28",
+                    "surface-container-high": "#d8e2ff",
+                    "surface-container-highest": "#d0ddff",
+                    "tertiary-container": "#fbd368",
+                    "error-container": "#fb5151",
+                    "primary-fixed-dim": "#3996f3",
+                    "surface": "#f5f6ff",
+                    "outline": "#65779d",
+                    "background": "#f5f6ff",
+                    "on-primary-fixed-variant": "#002d54",
+                    "on-background": "#1c2e51",
+                    "tertiary-dim": "#644c00",
+                    "secondary-dim": "#005c36",
+                    "surface-container-lowest": "#ffffff",
+                    "on-secondary": "#cbffda",
+                    "on-secondary-container": "#005e38",
+                    "outline-variant": "#9badd7",
+                    "primary-container": "#4fa4ff",
+                    "on-surface-variant": "#4a5b80",
+                    "primary-fixed": "#4fa4ff",
+                    "inverse-primary": "#47a1ff",
+                    "tertiary-fixed-dim": "#ecc55c",
+                    "error-dim": "#9f0519",
+                    "secondary-fixed": "#95f7bb",
+                    "tertiary-fixed": "#fbd368",
+                    "on-surface": "#1c2e51",
+                    "error": "#b31b25",
+                    "on-tertiary-container": "#5e4800",
+                    "on-error-container": "#570008",
+                    "primary": "#005da4",
+                    "on-secondary-fixed": "#004a2a",
+                    "on-primary-container": "#002444",
+                    "inverse-on-surface": "#8b9dc6",
+                    "on-primary": "#edf3ff",
+                    "surface-dim": "#c3d4ff",
+                    "surface-container-low": "#edf0ff",
+                    "secondary-container": "#95f7bb",
+                    "secondary-fixed-dim": "#87e8ae",
+                    "tertiary": "#725800",
+                    "on-primary-fixed": "#000000",
+                    "on-secondary-fixed-variant": "#00693f",
+                    "primary-dim": "#005190",
+                    "secondary": "#00693f",
+                    "surface-container": "#e0e8ff",
+                    "surface-variant": "#d0ddff",
+                    "surface-bright": "#f5f6ff",
+                    "on-tertiary-fixed-variant": "#695100"
+            },
+            "borderRadius": {
+                    "DEFAULT": "1rem",
+                    "lg": "2rem",
+                    "xl": "3rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Plus Jakarta Sans"],
+                    "body": ["Be Vietnam Pro"],
+                    "label": ["Be Vietnam Pro"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+        }
+    </style>
+<meta content="web_dashboard" name="shell-type"/></head>
+<body class="bg-surface font-body text-on-surface antialiased overflow-hidden">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-blue-50/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-sm">
+<div class="flex justify-between items-center px-8 py-4 max-w-7xl mx-auto w-full">
+<div class="text-2xl font-black text-blue-800 dark:text-blue-200 tracking-tighter">
+                SpriteCraft
+            </div>
+<nav class="hidden md:flex items-center gap-8 font-headline font-bold text-lg tracking-tight">
+<a class="text-slate-500 dark:text-slate-400 hover:text-blue-600 transition-all duration-200" data-path="upload" href="#">Upload</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-blue-600 transition-all duration-200" data-path="preview" href="#">Preview</a>
+<a class="text-blue-700 dark:text-blue-400 border-b-4 border-blue-600 dark:border-blue-400 pb-1 transition-all duration-200" data-path="programar" href="#">Programar</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-blue-600 transition-all duration-200" data-path="play" href="#">Play</a>
+</nav>
+<div class="flex items-center gap-4">
+<button class="p-2 rounded-full hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-blue-700 dark:text-blue-400">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<main class="h-screen pt-20 flex overflow-hidden"><div class="flex flex-col w-full h-full">
+<div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5 px-6 pb-6 pt-2 max-w-[1600px] w-full mx-auto">
+<!-- ZONA 1: Paleta de Bloques (Izquierda) -->
+<aside class="lg:col-span-3 flex flex-col bg-surface-container-low rounded-xl p-5 shadow-sm min-h-0">
+<div class="flex items-center justify-between mb-4">
+<div>
+<span class="font-label text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Caja de piezas</span>
+<h2 class="font-headline text-xl font-extrabold text-on-surface tracking-tight">Bloques</h2>
+</div>
+<span class="material-symbols-outlined text-primary text-2xl" style="font-variation-settings: 'FILL' 1;">extension</span>
+</div>
+<!-- Categorías de colores -->
+<div class="grid grid-cols-2 gap-2.5 mb-5" id="category-tabs">
+<button class="cat-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-tertiary-container text-on-tertiary-container font-headline font-bold text-sm shadow-sm transition-transform active:scale-95" data-cat="eventos">
+<span class="w-3 h-3 rounded-full bg-tertiary"></span>
+<span>Eventos</span>
+</button>
+<button class="cat-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-headline font-bold text-sm shadow-sm transition-transform active:scale-95 hover:bg-surface-container-high" data-cat="movimiento">
+<span class="w-3 h-3 rounded-full bg-primary"></span>
+<span>Movimiento</span>
+</button>
+<button class="cat-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-headline font-bold text-sm shadow-sm transition-transform active:scale-95 hover:bg-surface-container-high" data-cat="animaciones">
+<span class="w-3 h-3 rounded-full bg-primary-dim"></span>
+<span>Animaciones</span>
+</button>
+<button class="cat-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-headline font-bold text-sm shadow-sm transition-transform active:scale-95 hover:bg-surface-container-high" data-cat="control">
+<span class="w-3 h-3 rounded-full bg-tertiary-dim"></span>
+<span>Control</span>
+</button>
+<button class="cat-btn col-span-2 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-headline font-bold text-sm shadow-sm transition-transform active:scale-95 hover:bg-surface-container-high" data-cat="sensores">
+<span class="w-3 h-3 rounded-full bg-secondary"></span>
+<span>Sensores</span>
+</button>
+</div>
+<!-- Lista de bloques arrastrables -->
+<div class="flex-1 overflow-y-auto space-y-3.5 pr-1" id="palette-blocks">
+<!-- Bloque Evento -->
+<div class="palette-item cursor-grab active:cursor-grabbing bg-tertiary-container text-on-tertiary-container rounded-tl-xl rounded-tr-xl rounded-br-lg rounded-bl-lg px-4 py-3.5 shadow-md transition-transform hover:-translate-y-0.5 select-none" draggable="true">
+<div class="flex items-center flex-wrap gap-2 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span>Al presionar</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface text-xs font-extrabold shadow-sm">tecla ▾</span>
+</div>
+</div>
+<!-- Bloque Movimiento X -->
+<div class="palette-item cursor-grab active:cursor-grabbing bg-primary text-on-primary rounded-lg px-4 py-3.5 shadow-md transition-transform hover:-translate-y-0.5 select-none" draggable="true">
+<div class="flex items-center flex-wrap gap-2 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg">east</span>
+<span>Mover X</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">5</span>
+</div>
+</div>
+<!-- Bloque Saltar -->
+<div class="palette-item cursor-grab active:cursor-grabbing bg-primary text-on-primary rounded-lg px-4 py-3.5 shadow-md transition-transform hover:-translate-y-0.5 select-none" draggable="true">
+<div class="flex items-center flex-wrap gap-2 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg">arrow_upward</span>
+<span>Saltar con fuerza</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">12</span>
+</div>
+</div>
+<!-- Bloque Animación -->
+<div class="palette-item cursor-grab active:cursor-grabbing bg-primary-dim text-on-primary rounded-lg px-4 py-3.5 shadow-md transition-transform hover:-translate-y-0.5 select-none" draggable="true">
+<div class="flex items-center flex-wrap gap-2 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">animation</span>
+<span>Cambiar animación a</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">Andar ▾</span>
+</div>
+</div>
+<!-- Bloque Control -->
+<div class="palette-item cursor-grab active:cursor-grabbing bg-tertiary text-on-tertiary rounded-lg px-4 py-3.5 shadow-md transition-transform hover:-translate-y-0.5 select-none" draggable="true">
+<div class="flex items-center flex-wrap gap-2 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg">hourglass_top</span>
+<span>Esperar</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">0.5</span>
+<span>seg</span>
+</div>
+</div>
+<!-- Bloque Sensor -->
+<div class="palette-item cursor-grab active:cursor-grabbing bg-secondary text-on-secondary rounded-full px-4 py-3 shadow-md transition-transform hover:-translate-y-0.5 select-none" draggable="true">
+<div class="flex items-center flex-wrap gap-2 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg">sensors</span>
+<span>¿Tocando suelo?</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- ZONA 2: Área de Trabajo Central -->
+<section class="lg:col-span-6 relative bg-surface-container-lowest rounded-xl shadow-md overflow-hidden flex flex-col min-h-0" style="background-image: radial-gradient(circle, rgba(28, 46, 81, 0.14) 1.5px, transparent 1.5px); background-size: 24px 24px;">
+<!-- Etiqueta superior sutil -->
+<div class="flex items-center justify-between px-6 pt-5 pb-2 pointer-events-none">
+<div class="bg-surface-container-low/90 backdrop-blur-md px-4 py-1.5 rounded-full shadow-sm">
+<span class="font-label text-xs font-semibold text-on-surface-variant">Espacio de trabajo • Nivel 1</span>
+</div>
+<div class="bg-surface-container-low/90 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-sm font-label text-xs font-bold text-primary" id="zoom-badge">
+          100%
+        </div>
+</div>
+<!-- Contenedor de pilas de bloques -->
+<div class="flex-1 p-8 flex flex-col md:flex-row items-start gap-10 overflow-auto transition-transform duration-200 origin-top-left" id="workspace-canvas">
+<!-- Pila 1: Saltar -->
+<div class="flex flex-col items-start select-none cursor-move group">
+<!-- Bloque 1: Evento -->
+<div class="relative bg-tertiary-container text-on-tertiary-container rounded-tl-xl rounded-tr-xl rounded-br-lg rounded-bl-lg px-5 py-3.5 shadow-md z-30">
+<div class="flex items-center gap-2.5 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span>Al presionar</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">Espacio ▾</span>
+</div>
+<!-- Muesca puzzle inferior -->
+<div class="absolute -bottom-2 left-6 w-8 h-3 bg-tertiary-container rounded-b-lg"></div>
+</div>
+<!-- Bloque 2: Animación -->
+<div class="relative bg-primary-dim text-on-primary rounded-lg px-5 py-3.5 shadow-md mt-0.5 z-20">
+<div class="flex items-center gap-2.5 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">animation</span>
+<span>Cambiar animación a</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">Saltar ▾</span>
+</div>
+<div class="absolute -bottom-2 left-6 w-8 h-3 bg-primary-dim rounded-b-lg"></div>
+</div>
+<!-- Bloque 3: Impulsar en Y -->
+<div class="relative bg-primary text-on-primary rounded-lg px-5 py-3.5 shadow-md mt-0.5 z-10">
+<div class="flex items-center gap-2.5 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg">arrow_upward</span>
+<span>Impulsar en Y</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">12</span>
+</div>
+</div>
+</div>
+<!-- Pila 2: Caminar -->
+<div class="flex flex-col items-start select-none cursor-move group">
+<!-- Bloque 1: Evento -->
+<div class="relative bg-tertiary-container text-on-tertiary-container rounded-tl-xl rounded-tr-xl rounded-br-lg rounded-bl-lg px-5 py-3.5 shadow-md z-30">
+<div class="flex items-center gap-2.5 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span>Al presionar</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">Flecha Derecha ▾</span>
+</div>
+<div class="absolute -bottom-2 left-6 w-8 h-3 bg-tertiary-container rounded-b-lg"></div>
+</div>
+<!-- Bloque 2: Animación -->
+<div class="relative bg-primary-dim text-on-primary rounded-lg px-5 py-3.5 shadow-md mt-0.5 z-20">
+<div class="flex items-center gap-2.5 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">animation</span>
+<span>Cambiar animación a</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">Andar ▾</span>
+</div>
+<div class="absolute -bottom-2 left-6 w-8 h-3 bg-primary-dim rounded-b-lg"></div>
+</div>
+<!-- Bloque 3: Mover X -->
+<div class="relative bg-primary text-on-primary rounded-lg px-5 py-3.5 shadow-md mt-0.5 z-10">
+<div class="flex items-center gap-2.5 font-headline font-bold text-sm">
+<span class="material-symbols-outlined text-lg">east</span>
+<span>Mover X</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface text-xs font-extrabold shadow-sm">5</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Controles flotantes (Glassmorphism) -->
+<div class="absolute bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-3 px-4 py-2.5 rounded-full bg-surface-container-lowest/85 backdrop-blur-xl shadow-xl">
+<button class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-transform active:scale-95" id="btn-zoom-out" title="Alejar">
+<span class="material-symbols-outlined text-xl">remove</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-transform active:scale-95" id="btn-zoom-in" title="Acercar">
+<span class="material-symbols-outlined text-xl">add</span>
+</button>
+<div class="w-1.5 h-1.5 rounded-full bg-outline-variant/50 mx-1"></div>
+<button class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container-high text-primary flex items-center justify-center transition-transform active:scale-95" id="btn-undo" title="Deshacer">
+<span class="material-symbols-outlined text-xl">undo</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-error-container/20 hover:bg-error-container/30 text-error flex items-center justify-center transition-transform active:scale-95" id="btn-trash" title="Papelera">
+<span class="material-symbols-outlined text-xl">delete</span>
+</button>
+</div>
+</section>
+<!-- ZONA 3: Panel Derecho Compacto (Vista Previa y Controles) -->
+<aside class="lg:col-span-3 flex flex-col gap-5 min-h-0">
+<!-- Escenario de plataformas -->
+<div class="bg-surface-container-low rounded-xl p-5 shadow-sm flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div>
+<span class="font-label text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Escenario</span>
+<h2 class="font-headline text-lg font-extrabold text-on-surface">Vista Previa</h2>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-label text-xs font-bold shadow-sm" id="stage-status">
+            Listo
+          </span>
+</div>
+<!-- Mini escenario visual -->
+<div class="relative w-full h-48 rounded-lg overflow-hidden shadow-md bg-primary-container">
+<img class="w-full h-full object-cover" data-alt="A cheerful 2D platformer game background for kids with a bright blue sky, fluffy white clouds, distant rolling hills, and vibrant green grass platforms at the bottom, illustrated in a clean playful vector style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNa1qAZKEQElyJSEawpl4UCEaL1k2HWkbza_bX3rMJQiXrwXLLD_VULDYwee_o5DG1gVnq1uwDwjR-7BKfC1-wGf_cwxR5pTsjdMZQizBzcEwLej6LE743RI_1uHAbVpW-m49XMALng2kLW7fakwUp7Vlr2aXTzuSI8V4F2KnOL53Pr-SshqAzmilM_drn0_Y5rkzwXllxKYFUq4idKrzvy2eHodVEhrLiYYtCM2pi"/>
+<!-- Personaje interactivo sobre el césped -->
+<div class="absolute bottom-7 left-10 w-12 h-12 rounded-lg bg-tertiary-container shadow-lg flex items-center justify-center transition-all duration-300" id="stage-character">
+<span class="material-symbols-outlined text-on-tertiary-container text-3xl" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+</div>
+</div>
+<!-- Botones Ejecutar y Detener -->
+<div class="grid grid-cols-2 gap-3">
+<button class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-secondary text-on-secondary font-headline font-extrabold text-sm shadow-md hover:opacity-95 transition-transform active:scale-95" id="btn-play">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>Ejecutar</span>
+</button>
+<button class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-surface-container-high text-on-surface font-headline font-extrabold text-sm shadow-sm hover:bg-surface-container-highest transition-transform active:scale-95" id="btn-stop">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">stop</span>
+<span>Detener</span>
+</button>
+</div>
+</div>
+<!-- Selector rápido de spritesheet / personaje -->
+<div class="bg-surface-container-low rounded-xl p-5 shadow-sm flex-1 flex flex-col justify-between min-h-0">
+<div>
+<span class="font-label text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Personaje</span>
+<h3 class="font-headline text-base font-extrabold text-on-surface mb-3">Spritesheet activo</h3>
+<div class="grid grid-cols-3 gap-2.5" id="sprite-selector">
+<button class="sprite-btn flex flex-col items-center gap-1.5 p-3 rounded-lg bg-surface-container-lowest shadow-md text-primary transition-transform active:scale-95" data-icon="smart_toy">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+<span class="font-label text-xs font-bold text-on-surface">Robot</span>
+</button>
+<button class="sprite-btn flex flex-col items-center gap-1.5 p-3 rounded-lg bg-surface-container-high/60 hover:bg-surface-container-lowest text-on-surface-variant transition-transform active:scale-95" data-icon="pets">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">pets</span>
+<span class="font-label text-xs font-bold text-on-surface">Zorro</span>
+</button>
+<button class="sprite-btn flex flex-col items-center gap-1.5 p-3 rounded-lg bg-surface-container-high/60 hover:bg-surface-container-lowest text-on-surface-variant transition-transform active:scale-95" data-icon="rocket_launch">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">rocket_launch</span>
+<span class="font-label text-xs font-bold text-on-surface">Astro</span>
+</button>
+</div>
+</div>
+<div class="mt-4 p-3.5 rounded-lg bg-surface-container-lowest/80 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-xl">tips_and_updates</span>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+            Pulsa <strong class="text-on-surface">Ejecutar</strong> para probar tus bloques en el escenario.
+          </p>
+</div>
+</div>
+</aside>
+</div>
+</div>
+<script>
+  (function() {
+    let zoom = 100;
+    const canvas = document.getElementById('workspace-canvas');
+    const zoomBadge = document.getElementById('zoom-badge');
+    const charEl = document.getElementById('stage-character');
+    const statusEl = document.getElementById('stage-status');
+    let playInterval = null;
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      zoom = Math.min(130, zoom + 10);
+      canvas.style.transform = `scale(${zoom / 100})`;
+      zoomBadge.textContent = `${zoom}%`;
+    });
+
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      zoom = Math.max(70, zoom - 10);
+      canvas.style.transform = `scale(${zoom / 100})`;
+      zoomBadge.textContent = `${zoom}%`;
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      if (playInterval) return;
+      statusEl.textContent = 'Ejecutando';
+      statusEl.className = 'px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-bold shadow-sm';
+      let step = 0;
+      playInterval = setInterval(() => {
+        step = (step + 1) % 4;
+        if (step === 1) {
+          charEl.style.transform = 'translate(36px, -28px)';
+        } else if (step === 2) {
+          charEl.style.transform = 'translate(72px, 0px)';
+        } else if (step === 3) {
+          charEl.style.transform = 'translate(36px, 0px)';
+        } else {
+          charEl.style.transform = 'translate(0px, 0px)';
+        }
+      }, 450);
+    });
+
+    document.getElementById('btn-stop').addEventListener('click', () => {
+      clearInterval(playInterval);
+      playInterval = null;
+      charEl.style.transform = 'translate(0px, 0px)';
+      statusEl.textContent = 'Detenido';
+      statusEl.className = 'px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-label text-xs font-bold shadow-sm';
+    });
+
+    document.querySelectorAll('.sprite-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sprite-btn').forEach(b => {
+          b.classList.remove('bg-surface-container-lowest', 'shadow-md', 'text-primary');
+          b.classList.add('bg-surface-container-high/60', 'text-on-surface-variant');
+        });
+        btn.classList.remove('bg-surface-container-high/60', 'text-on-surface-variant');
+        btn.classList.add('bg-surface-container-lowest', 'shadow-md', 'text-primary');
+        charEl.querySelector('span').textContent = btn.dataset.icon;
+      });
+    });
+  })();
+</script></main>
+<!-- Contextual FAB (Hidden for focused task as per mandate, but included for structure reference) -->
+<!-- Suppressed on Details/Transactional/Focus screen -->
+</body></html>

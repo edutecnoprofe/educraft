@@ -29,6 +29,8 @@ var platform_cell_px := 16
 
 # Moving platforms
 var moving_plat_img: Image = null
+var moving_plat_scale: float = 1.0      # alto de la plataforma móvil en casillas
+var _web_boot := false                  # true si el Creator Hub web lanzó el juego
 var moving_plat_tex: ImageTexture = null
 var moving_platforms: Array = []         # [{pos_a: Vector2i, pos_b: Vector2i}]
 var platform_paint_mode: String = "tile" # "tile" | "moving"
@@ -541,8 +543,13 @@ func _boot_from_web() -> void:
 		return
 	# Evita recargar el mismo proyecto si se reinicia el nivel
 	JavaScriptBridge.eval("window.sessionStorage.removeItem('educraft_zip_b64')")
+	_web_boot = true
 	_import_zip_from_bytes(bytes)
 	_on_btn_test_pressed()
+	# Si en la web había una placa conectada, el juego se conecta solo a ese mismo puerto
+	var placa := str(JavaScriptBridge.eval("window.sessionStorage.getItem('educraft_placa_auto') || ''"))
+	if placa != "" and eventos_tab_node:
+		eventos_tab_node.call_deferred("auto_conectar", placa)
 
 func _load_editor_test(anim: String) -> void:
 	var test_path := "res://spritesheet1.png"
@@ -811,6 +818,7 @@ func _on_btn_test_pressed() -> void:
 			p_pack["moving_platforms"] = moving_platforms.duplicate(true)
 			if moving_plat_img != null:
 				p_pack["moving_plat_img"] = moving_plat_img
+			p_pack["moving_scale"] = moving_plat_scale
 		
 	# Build fruits pack
 	var f_pack = {
@@ -848,7 +856,23 @@ func _on_btn_test_pressed() -> void:
 	add_child(level)
 	level.tree_exited.connect(_on_level_exited)
 
+## Normaliza un id de objeto ("2", 2, 2.0) a texto entero ("2").
+func _fruit_key(v) -> String:
+	var t := str(v)
+	return str(int(float(t))) if t.is_valid_float() else t
+
 func _on_level_exited() -> void:
+	if _web_boot and OS.has_feature("web"):
+		# Lanzado desde el Creator Hub: no mostrar el editor antiguo; avisar a la web para que cierre el juego
+		# Suelta la placa (para que la web pueda volver a usarla) y avisa a la web
+		JavaScriptBridge.eval("""
+			Promise.resolve(window.desconectarPlaca && window.placaConectada && window.placaConectada() ? window.desconectarPlaca() : null)
+			.finally(function () {
+				if (window.parent !== window) window.parent.postMessage({type: 'educraft:exit'}, window.location.origin);
+				else if (history.length > 1) history.back();
+			});
+		""")
+		return
 	margin_main.visible = true
 
 func _open_web_file_picker() -> void:
@@ -1746,6 +1770,8 @@ func _on_btn_export_pressed() -> void:
 				"bx": mp["pos_b"].x, "by": mp["pos_b"].y
 			})
 		config["platform"]["moving"] = mp_export
+	if config.has("platform"):
+		config["platform"]["moving_scale"] = moving_plat_scale
 
 	# Add fruits config
 	var f_config = {}
@@ -2056,6 +2082,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 				var old_id = int(val)
 				platform_grid[k] = id_remap.get(old_id, old_id)
 
+		moving_plat_scale = clampf(float(pc.get("moving_scale", 1.0)), 0.25, 8.0)
 		# Restore moving platforms
 		if pc.has("moving"):
 			moving_platforms.clear()
@@ -2082,6 +2109,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 		var f_config = config["fruits"]
 		if f_config.has("map"):
 			fruits_map = f_config["map"].duplicate()
+		var fruit_id_map := {}   # id del ZIP (texto entero) -> id nuevo
 		if f_config.has("data"):
 			for k in f_config["data"].keys():
 				var png_bytes := reader.read_file("fruit_%s.png" % k)
@@ -2090,6 +2118,7 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 				if img.load_png_from_buffer(png_bytes) == OK:
 					_add_fruit()
 					var new_id = str(fruits_counter)
+					fruit_id_map[_fruit_key(k)] = new_id
 					_process_fruit_image(img, new_id)
 					fruits_data[new_id]["points"] = f_config["data"][k].get("points", 100)
 					var spin = fruits_data[new_id]["row"].get_node("VBoxInfo/HBoxPoints/SpinPoints")
@@ -2127,15 +2156,15 @@ func _import_zip_from_bytes(buffer: PackedByteArray) -> void:
 					if fruits_data[new_id].has("hbox_heal"):
 						var spin_heal: SpinBox = fruits_data[new_id]["hbox_heal"].get_child(1)
 						if spin_heal: spin_heal.value = heal_val
-					
-					# Re-map IDs in fruits_map since new_id might differ from k
-					var new_map = {}
-					for map_key in fruits_map.keys():
-						if str(fruits_map[map_key]) == str(k):
-							new_map[map_key] = new_id
-						elif not new_map.has(map_key):
-							new_map[map_key] = fruits_map[map_key]
-					fruits_map = new_map
+
+		# Reasignar el mapa una sola vez. El JSON puede traer los ids como "2", 2 o 2.0
+		# (Godot exporta texto; la web, números), así que se comparan como entero.
+		var new_map := {}
+		for map_key in fruits_map.keys():
+			var old_key := _fruit_key(fruits_map[map_key])
+			if fruit_id_map.has(old_key):
+				new_map[map_key] = fruit_id_map[old_key]
+		fruits_map = new_map
 
 		map_canvas_frutas.queue_redraw()
 

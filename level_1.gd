@@ -125,13 +125,17 @@ func _physics_process(delta):
 		var ab: Vector2 = mp["pos_b"] - mp["pos_a"]
 		var dist: float = ab.length()
 		if dist < 1.0: continue
-		mp["t"] += mp["dir"] * (mp_speed / dist) * delta
-		if mp["t"] >= 1.0:
-			mp["t"] = 1.0
-			mp["dir"] = -1.0
-		elif mp["t"] <= 0.0:
-			mp["t"] = 0.0
-			mp["dir"] = 1.0
+		if Events.moving_control_on and Events.board_connected:   # sin placa siguen patrullando
+			# Controladas por la placa: el sensor dice el sentido y la velocidad (A <- 0 -> B)
+			mp["t"] = clampf(mp["t"] + Events.moving_control * (mp_speed * 1.5 / dist) * delta, 0.0, 1.0)
+		else:
+			mp["t"] += mp["dir"] * (mp_speed / dist) * delta
+			if mp["t"] >= 1.0:
+				mp["t"] = 1.0
+				mp["dir"] = -1.0
+			elif mp["t"] <= 0.0:
+				mp["t"] = 0.0
+				mp["dir"] = 1.0
 		mp["body"].global_position = mp["pos_a"].lerp(mp["pos_b"], mp["t"])
 
 	_update_health_bar()
@@ -657,26 +661,10 @@ func _build_tileset():
 			for c in custom_coords:
 				src_atlas.create_tile(c)
 			tileset.add_source(src_atlas, src_id)  # must be added before collision polygons can be set
-			for c in custom_coords:
-				var region = Rect2i(c.x * src_ts, c.y * src_ts, src_ts, src_ts)
-				var tile_img = Image.create(src_ts, src_ts, false, Image.FORMAT_RGBA8)
-				tile_img.blit_rect(src_img, region, Vector2i.ZERO)
-				var bitmap = BitMap.new()
-				bitmap.create_from_image_alpha(tile_img)
-				var polys = bitmap.opaque_to_polygons(Rect2i(0, 0, src_ts, src_ts), 2.0)
-				var td = src_atlas.get_tile_data(c, 0)
-				if polys.size() > 0:
-					for p in polys:
-						var centered_poly = PackedVector2Array()
-						for pt in p:
-							centered_poly.append(pt - Vector2(src_ts / 2.0, src_ts / 2.0))
-						td.add_collision_polygon(0)
-						var p_idx = td.get_collision_polygons_count(0) - 1
-						td.set_collision_polygon_points(0, p_idx, centered_poly)
+			_set_nine_patch_collisions(src_atlas, src_img, src_ts)
 
 		tilemap.tile_set = tileset
-		tilemap.collision_layer = 1
-		tilemap.collision_mask = 1
+		# (la capa de colisión la define el TileSet: physics layer 0 -> capa 1)
 		if _platform_pack.has("display_px") and _platform_pack.has("tile_size"):
 			var dpx: float = float(_platform_pack["display_px"])
 			var real_ts: float = float(_platform_pack["tile_size"])
@@ -707,23 +695,7 @@ func _build_tileset():
 	tileset.add_source(atlas, SRC)
 
 	if not _platform_pack.is_empty() and _platform_pack.has("texture"):
-		var img: Image = _platform_pack["texture"]
-		for c in coords_map:
-			var region = Rect2i(c.x * ts, c.y * ts, ts, ts)
-			var tile_img = Image.create(ts, ts, false, Image.FORMAT_RGBA8)
-			tile_img.blit_rect(img, region, Vector2i.ZERO)
-			var bitmap = BitMap.new()
-			bitmap.create_from_image_alpha(tile_img)
-			var polys = bitmap.opaque_to_polygons(Rect2i(0, 0, ts, ts), 2.0)
-			var td = atlas.get_tile_data(c, 0)
-			if polys.size() > 0:
-				for p in polys:
-					var centered_poly = PackedVector2Array()
-					for pt in p:
-						centered_poly.append(pt - Vector2(ts/2.0, ts/2.0))
-					td.add_collision_polygon(0)
-					var p_idx = td.get_collision_polygons_count(0) - 1
-					td.set_collision_polygon_points(0, p_idx, centered_poly)
+		_set_nine_patch_collisions(atlas, _platform_pack["texture"], ts)
 	else:
 		var collision := PackedVector2Array([
 			Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)
@@ -741,9 +713,45 @@ func _build_tileset():
 		var s = dpx / real_ts
 		tilemap.scale = Vector2(s, s)
 
+## Colisiones de una textura nine-patch 3x3 con rectángulos limpios.
+## Antes se copiaba la silueta de cada baldosa (césped ondulado): los bordes de
+## baldosas vecinas no coincidían y el personaje se enganchaba al andar.
+## Ahora: la fila de arriba comparte el mismo borde superior (el de la baldosa
+## central de arriba), la de abajo el mismo inferior, y cada columna lateral su
+## margen izquierdo/derecho; las caras interiores ocupan la baldosa entera.
+func _set_nine_patch_collisions(atlas: TileSetAtlasSource, img: Image, ts: int) -> void:
+	var used := {}
+	for cy in 3:
+		for cx in 3:
+			var t := Image.create(ts, ts, false, Image.FORMAT_RGBA8)
+			t.blit_rect(img, Rect2i(cx * ts, cy * ts, ts, ts), Vector2i.ZERO)
+			used[Vector2i(cx, cy)] = t.get_used_rect()
+	var full := Rect2i(0, 0, ts, ts)
+	var top := (used[Vector2i(1, 0)] as Rect2i).position.y if (used[Vector2i(1, 0)] as Rect2i).has_area() else 0
+	var bottom := (used[Vector2i(1, 2)] as Rect2i).end.y if (used[Vector2i(1, 2)] as Rect2i).has_area() else ts
+	var left := (used[Vector2i(0, 1)] as Rect2i).position.x if (used[Vector2i(0, 1)] as Rect2i).has_area() else 0
+	var right := (used[Vector2i(2, 1)] as Rect2i).end.x if (used[Vector2i(2, 1)] as Rect2i).has_area() else ts
+	for cy in 3:
+		for cx in 3:
+			var r: Rect2i = used[Vector2i(cx, cy)]
+			if not r.has_area():
+				continue            # baldosa vacía: sin colisión
+			var x0 := left if cx == 0 else 0
+			var x1 := right if cx == 2 else ts
+			var y0 := top if cy == 0 else 0
+			var y1 := bottom if cy == 2 else ts
+			var h := ts / 2.0
+			var poly := PackedVector2Array([
+				Vector2(x0 - h, y0 - h), Vector2(x1 - h, y0 - h),
+				Vector2(x1 - h, y1 - h), Vector2(x0 - h, y1 - h)])
+			var td := atlas.get_tile_data(Vector2i(cx, cy), 0)
+			td.add_collision_polygon(0)
+			td.set_collision_polygon_points(0, td.get_collision_polygons_count(0) - 1, poly)
+
 # ── Level layout ─────────────────────────────────────────────────────────────
 func _build_level():
 	if not _platform_pack.is_empty() and _platform_pack.has("grid"):
+		tilemap.clear()   # quita el nivel de ejemplo pintado en level_1.tscn
 		var grid = _platform_pack["grid"]
 		for key_str in grid.keys():
 			var parts = key_str.split(",")
@@ -785,6 +793,7 @@ func _build_moving_platforms() -> void:
 
 	var dp: int = _platform_pack.get("display_px", 16)
 	var mp_img: Image = _platform_pack.get("moving_plat_img", null)
+	var mh: float = dp * float(_platform_pack.get("moving_scale", 1.0))   # alto de la móvil
 
 	for mp_data in mp_list:
 		var pa_grid: Vector2i = mp_data["pos_a"]
@@ -804,19 +813,19 @@ func _build_moving_platforms() -> void:
 			var sprite = Sprite2D.new()
 			var mp_tex = ImageTexture.create_from_image(mp_img)
 			sprite.texture = mp_tex
-			var scale_h = float(dp) / float(mp_img.get_height()) if mp_img.get_height() > 0 else 1.0
+			var scale_h = mh / float(mp_img.get_height()) if mp_img.get_height() > 0 else 1.0
 			var draw_w = int(mp_img.get_width() * scale_h)
 			sprite.scale = Vector2(scale_h, scale_h)
 			sprite.centered = false
-			rect_shape.size = Vector2(draw_w, dp)
+			rect_shape.size = Vector2(draw_w, mh)
 			col_shape.shape = rect_shape
-			col_shape.position = Vector2(draw_w / 2.0, dp / 2.0)
+			col_shape.position = Vector2(draw_w / 2.0, mh / 2.0)
 			body.add_child(sprite)
 		else:
-			var w = dp * 3
-			rect_shape.size = Vector2(w, dp)
+			var w = mh * 3
+			rect_shape.size = Vector2(w, mh)
 			col_shape.shape = rect_shape
-			col_shape.position = Vector2(w / 2.0, dp / 2.0)
+			col_shape.position = Vector2(w / 2.0, mh / 2.0)
 
 		body.add_child(col_shape)
 		body.global_position = pos_a

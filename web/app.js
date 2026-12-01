@@ -9,6 +9,7 @@ const NAV = [
 	{ id: 'character', label: 'Personaje', icon: 'directions_run' },
 	{ id: 'world',     label: 'Mundo',     icon: 'landscape' },
 	{ id: 'audio',     label: 'Sonido',    icon: 'music_note' },
+	{ id: 'events',    label: 'Eventos',   icon: 'developer_board' },
 	{ id: 'play',      label: 'Jugar',     icon: 'sports_esports' },
 ];
 
@@ -52,6 +53,7 @@ if (!store.parallax) store.parallax = { layers: [], colors: { top: '#8ec5ff', bo
 if (!store.platform) store.platform = { spawn: { x: 10, y: 10 }, grid_w: 50, grid_h: 30, textures: [], grid: {}, moving: [], movingImg: null };
 if (!store.platform.moving) store.platform.moving = [];
 if (store.platform.movingImg === undefined) store.platform.movingImg = null;
+if (!store.platform.movingScale) store.platform.movingScale = 1;
 if (!store.fruits) store.fruits = { items: [], map: {} };
 if (!store.music) store.music = defaultMusic(16);
 if (!store.sounds) store.sounds = {};
@@ -75,10 +77,12 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 let current = 'home';
 function go(id) {
 	if (!NAV.some(n => n.id === id)) id = 'home';
+	if (id !== 'audio' && musicTimer) toggleMusicPlay();   // la música solo suena en la pestaña Sonido
 	current = id;
 	$$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + id));
 	renderNav();
 	if (id === 'world') setWorldSub(worldSub);
+	if (id === 'events' && window.Eventos) window.Eventos.render();
 	window.scrollTo({ top: 0, behavior: 'smooth' });
 	location.hash = id;
 }
@@ -93,7 +97,6 @@ function navBtn(n, variant) {
 	return `<button data-nav="${n.id}" class="flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl transition active:scale-95 ${act ? 'text-primary dark:text-primary-container' : 'text-on-surface-variant dark:text-d-on-surface-variant'}"><span class="material-symbols-rounded ${act ? 'fill' : ''} text-[24px]">${n.icon}</span><span class="text-[11px] font-bold">${n.label}</span></button>`;
 }
 function renderNav() {
-	$('#top-nav').innerHTML = NAV.map(n => navBtn(n, 'top')).join('');
 	$('#side-nav').innerHTML = NAV.map(n => navBtn(n, 'side')).join('');
 	$('#bottom-nav').innerHTML = `<div class="flex items-stretch justify-around max-w-md mx-auto px-2 py-1">${NAV.map(n => navBtn(n, 'bottom')).join('')}</div>`;
 }
@@ -311,7 +314,7 @@ function levelData(kind) { return kind === 'platform'
 function itemImg(kind, id) {
 	const e = editors[kind]; if (e.imgs[id]) return e.imgs[id];
 	const it = levelData(kind).items.find(x => x.id === id); if (!it || !it.dataUrl) return null;
-	const im = new Image(); im.onload = () => drawLevel(kind); im.src = it.dataUrl; e.imgs[id] = im; return im;
+	const im = new Image(); im.onload = () => { drawLevel(kind); if (kind === 'platform') drawLevel('objetos'); }; im.src = it.dataUrl; e.imgs[id] = im; return im;
 }
 // Autotile nine-patch (idéntico a _get_autotile de Godot). Devuelve [col,row] en 0..2.
 const NP = { TL: [0, 0], T: [1, 0], TR: [2, 0], L: [0, 1], C: [1, 1], R: [2, 1], BL: [0, 2], B: [1, 2], BR: [2, 2] };
@@ -343,7 +346,7 @@ let _movingImgEl = null, _movingImgSrc = null;
 function movingImgEl() {
 	const mi = store.platform.movingImg;
 	if (!mi || !mi.dataUrl) { _movingImgEl = null; _movingImgSrc = null; return null; }
-	if (_movingImgSrc !== mi.dataUrl) { _movingImgEl = new Image(); _movingImgEl.onload = () => drawLevel('platform'); _movingImgEl.src = mi.dataUrl; _movingImgSrc = mi.dataUrl; }
+	if (_movingImgSrc !== mi.dataUrl) { _movingImgEl = new Image(); _movingImgEl.onload = () => { drawLevel('platform'); drawLevel('objetos'); }; _movingImgEl.src = mi.dataUrl; _movingImgSrc = mi.dataUrl; }
 	return _movingImgEl;
 }
 function drawLevel(kind) {
@@ -356,41 +359,56 @@ function drawLevel(kind) {
 		ctx.fillStyle = (x + y) % 2 ? (dark ? '#0f1a38' : '#eef2ff') : (dark ? '#122047' : '#e4ebff');
 		ctx.fillRect(x * DISP, y * DISP, DISP, DISP);
 	}
+	// En Objetos: el mapa de plataformas de fondo, translúcido y solo de referencia
+	if (kind === 'objetos') {
+		ctx.save(); ctx.globalAlpha = 0.35;
+		drawPlatformLayer(ctx, false);
+		ctx.restore();
+	}
 	// celdas pintadas
 	for (const k in map) {
+		if (kind === 'platform') break;      // las plataformas las dibuja drawPlatformLayer
 		const [x, y] = k.split(',').map(Number); const im = itemImg(kind, map[k]);
-		if (im && im.complete && im.naturalWidth) {
-			if (kind === 'platform') {            // nine-patch 3×3 según vecinos
-				const pw = im.naturalWidth / 3, ph = im.naturalHeight / 3, p = autotile(map, x, y);
-				ctx.drawImage(im, p[0] * pw, p[1] * ph, pw, ph, x * DISP, y * DISP, DISP, DISP);
-			} else {                               // objeto: solo el primer frame (cuadrado = alto)
-				const fs = im.naturalHeight;
-				ctx.drawImage(im, 0, 0, fs, fs, x * DISP, y * DISP, DISP, DISP);
-			}
-		} else { ctx.fillStyle = kind === 'platform' ? '#00693f' : '#725800'; ctx.fillRect(x * DISP + 2, y * DISP + 2, DISP - 4, DISP - 4); }
+		if (im && im.complete && im.naturalWidth) {   // objeto: solo el primer frame (cuadrado = alto)
+			const fs = im.naturalHeight;
+			ctx.drawImage(im, 0, 0, fs, fs, x * DISP, y * DISP, DISP, DISP);
+		} else { ctx.fillStyle = '#725800'; ctx.fillRect(x * DISP + 2, y * DISP + 2, DISP - 4, DISP - 4); }
 	}
-	if (kind === 'platform') {
+	if (kind === 'platform') drawPlatformLayer(ctx, true);
+	ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(28,46,81,0.08)'; ctx.lineWidth = 1;
+	for (let x = 0; x <= w; x++) { ctx.beginPath(); ctx.moveTo(x * DISP + .5, 0); ctx.lineTo(x * DISP + .5, h * DISP); ctx.stroke(); }
+	for (let y = 0; y <= h; y++) { ctx.beginPath(); ctx.moveTo(0, y * DISP + .5); ctx.lineTo(w * DISP, y * DISP + .5); ctx.stroke(); }
+}
+// Bloques nine-patch, plataformas móviles e inicio. `editable` = marcas de edición (B, punto A pendiente)
+function drawPlatformLayer(ctx, editable) {
+	const map = store.platform.grid;
+	for (const k in map) {
+		const [x, y] = k.split(',').map(Number); const im = itemImg('platform', map[k]);
+		if (im && im.complete && im.naturalWidth) {   // nine-patch 3×3 según vecinos
+			const pw = im.naturalWidth / 3, ph = im.naturalHeight / 3, p = autotile(map, x, y);
+			ctx.drawImage(im, p[0] * pw, p[1] * ph, pw, ph, x * DISP, y * DISP, DISP, DISP);
+		} else { ctx.fillStyle = '#00693f'; ctx.fillRect(x * DISP + 2, y * DISP + 2, DISP - 4, DISP - 4); }
+	}
+	{
 		// plataformas móviles A→B
 		const mim = movingImgEl();
 		store.platform.moving.forEach(m => {
 			const ax = m.ax * DISP, ay = m.ay * DISP;
-			if (mim && mim.complete && mim.naturalWidth) { const sc = DISP / mim.naturalHeight; ctx.drawImage(mim, ax, ay, mim.naturalWidth * sc, DISP); }
-			else { ctx.fillStyle = 'rgba(51,153,255,0.9)'; ctx.fillRect(ax, ay, DISP * 3, DISP); }
+			const mh = DISP * (store.platform.movingScale || 1);   // alto según la escala elegida
+			if (mim && mim.complete && mim.naturalWidth) { const sc = mh / mim.naturalHeight; ctx.drawImage(mim, ax, ay, mim.naturalWidth * sc, mh); }
+			else { ctx.fillStyle = 'rgba(51,153,255,0.9)'; ctx.fillRect(ax, ay, DISP * 3 * (store.platform.movingScale || 1), mh); }
 			const acx = (m.ax + .5) * DISP, acy = (m.ay + .5) * DISP, bcx = (m.bx + .5) * DISP, bcy = (m.by + .5) * DISP;
 			ctx.strokeStyle = 'rgba(51,204,255,0.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(acx, acy); ctx.lineTo(bcx, bcy); ctx.stroke();
 			ctx.fillStyle = 'rgba(51,204,255,0.95)'; ctx.beginPath(); ctx.arc(bcx, bcy, DISP * 0.35, 0, 7); ctx.fill();
 			ctx.fillStyle = '#fff'; ctx.font = `bold ${DISP - 6}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('B', bcx, bcy + 1);
 		});
 		// marcador del punto A pendiente (herramienta móvil)
-		if (editors.platform.pendingA) { const a = editors.platform.pendingA; ctx.strokeStyle = '#fb5151'; ctx.lineWidth = 2; ctx.strokeRect(a.x * DISP + 1, a.y * DISP + 1, DISP - 2, DISP - 2); }
+		if (editable && editors.platform.pendingA) { const a = editors.platform.pendingA; ctx.strokeStyle = '#fb5151'; ctx.lineWidth = 2; ctx.strokeRect(a.x * DISP + 1, a.y * DISP + 1, DISP - 2, DISP - 2); }
 		// punto de inicio del jugador
 		const s = store.platform.spawn;
 		ctx.fillStyle = '#005da4'; ctx.fillRect(s.x * DISP, s.y * DISP, DISP, DISP);
 		ctx.fillStyle = '#fff'; ctx.font = `${DISP - 4}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('▶', s.x * DISP + DISP / 2, s.y * DISP + DISP / 2 + 1);
 	}
-	ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(28,46,81,0.08)'; ctx.lineWidth = 1;
-	for (let x = 0; x <= w; x++) { ctx.beginPath(); ctx.moveTo(x * DISP + .5, 0); ctx.lineTo(x * DISP + .5, h * DISP); ctx.stroke(); }
-	for (let y = 0; y <= h; y++) { ctx.beginPath(); ctx.moveTo(0, y * DISP + .5); ctx.lineTo(w * DISP, y * DISP + .5); ctx.stroke(); }
 }
 function paintAt(kind, clientX, clientY) {
 	const canvas = $('#' + kind + '-canvas'); const r = canvas.getBoundingClientRect();
@@ -436,6 +454,7 @@ function renderPalette(kind) {
 	if (kind === 'platform') renderMovingList();
 }
 function renderMovingList() {
+	const sc = $('#platmov-scale'); if (sc) { sc.value = store.platform.movingScale || 1; $('#platmov-scale-val').textContent = 'x' + (store.platform.movingScale || 1); }
 	const thumb = $('#platmov-thumb'); const mi = store.platform.movingImg;
 	if (thumb) thumb.innerHTML = mi && mi.dataUrl ? `<img src="${mi.dataUrl}" class="w-full h-full object-cover" style="image-rendering:pixelated" />` : `<span class="material-symbols-rounded text-on-surface-variant dark:text-d-on-surface-variant text-[18px]">image</span>`;
 	const box = $('#platmov-list'); if (!box) return;
@@ -581,6 +600,7 @@ document.addEventListener('input', (e) => {
 	if (t.id === 'sky-top' || t.id === 'sky-bot') {
 		store.parallax.colors[t.id === 'sky-top' ? 'top' : 'bot'] = t.value; saveStore(); renderParallaxPreview(); return;
 	}
+	if (t.id === 'platmov-scale') { store.platform.movingScale = Number(t.value); $('#platmov-scale-val').textContent = 'x' + t.value; saveStore(); drawLevel('platform'); return; }
 	if (t.id === 'bpm-slider') { store.music.bpm = Number(t.value); $('#bpm-val').textContent = t.value; saveStore(); return; }
 });
 document.addEventListener('change', (e) => {
@@ -737,7 +757,7 @@ function isOwnedFile(name) {
 	return STATES.some(s => name === s.key + '.png')
 		|| /^parallax_\d+\.png$/.test(name)
 		|| /^sound_(jump|coin|damage)\./.test(name)
-		|| /^platform_\d+\.png$/.test(name)
+		|| /^platform_\d+\.png$/.test(name) || name === 'platform.png'
 		|| name === 'platform_moving.png'
 		|| /^fruit_.+\.png$/.test(name);
 }
@@ -778,6 +798,7 @@ async function buildProject() {
 	plat.texture_ids = store.platform.textures.map(t => t.id);
 	plat.grid = store.platform.grid;
 	if (store.platform.moving.length) plat.moving = store.platform.moving; else delete plat.moving;
+	plat.moving_scale = store.platform.movingScale || 1;
 	config.platform = plat;
 	store.platform.textures.forEach(t => { if (t.dataUrl) files.push({ name: `platform_${t.id}.png`, data: dataUrlToBytes(t.dataUrl) }); });
 	if (store.platform.movingImg && store.platform.movingImg.dataUrl) files.push({ name: 'platform_moving.png', data: dataUrlToBytes(store.platform.movingImg.dataUrl) });
@@ -791,7 +812,10 @@ async function buildProject() {
 	if (Object.keys(fdata).length || Object.keys(store.fruits.map).length) config.fruits = { data: fdata, map: store.fruits.map };
 	else delete config.fruits;
 
-	// 7) Secciones que la web aún NO edita → se conservan tal cual (passthrough)
+	// 7) Eventos (placa): bloques de la web → formato de eventos_tab.gd
+	if (window.Eventos) config.eventos = window.Eventos.toGodot();
+
+	// 8) Secciones que la web aún NO edita → se conservan tal cual (passthrough)
 	for (const [name, bytes] of passFiles) { if (!isOwnedFile(name)) files.push({ name, data: bytes }); }
 
 	// 6) Defaults + meta
@@ -874,17 +898,27 @@ async function importProject(arrayBuffer) {
 	}
 
 	// Plataformas
-	store.platform = { spawn: { x: 10, y: 10 }, grid_w: 50, grid_h: 30, textures: [], grid: {}, moving: [] };
+	store.platform = { spawn: { x: 10, y: 10 }, grid_w: 50, grid_h: 30, textures: [], grid: {}, moving: [], movingImg: null, movingScale: 1 };
 	const pc = config.platform;
 	if (pc) {
 		store.platform.spawn = { x: Number(pc.spawn_x ?? 10), y: Number(pc.spawn_y ?? 10) };
 		store.platform.grid_w = Number(pc.grid_w) || 50; store.platform.grid_h = Number(pc.grid_h) || 30;
 		store.platform.moving = (pc.moving || []).map(m => ({ ax: Number(m.ax), ay: Number(m.ay), bx: Number(m.bx), by: Number(m.by) }));
 		const mpng = map.get('platform_moving.png'); store.platform.movingImg = mpng ? { dataUrl: bytesToDataUrl(mpng, 'image/png'), name: 'platform_moving.png' } : null; _movingImgSrc = null;
-		const ids = (pc.texture_ids || []).map(Number);
-		for (const id of ids) { const png = map.get(`platform_${id}.png`); store.platform.textures.push({ id, dataUrl: png ? bytesToDataUrl(png, 'image/png') : '', name: `platform_${id}.png` }); }
-		const g = pc.grid || {}; const first = ids[0] != null ? ids[0] : 1;
-		for (const k in g) store.platform.grid[k] = g[k] === true ? first : Number(g[k]);
+		store.platform.movingScale = Number(pc.moving_scale) || 1;
+		// Igual que main.gd: texture_ids → si falta, probar platform_1.png, platform_2.png…
+		// → si tampoco, el formato antiguo con un único platform.png
+		let ids = (pc.texture_ids || []).map(Number);
+		if (!ids.length) for (let i = 1; i <= 32 && map.has(`platform_${i}.png`); i++) ids.push(i);
+		for (const id of ids) { const png = map.get(`platform_${id}.png`); if (png) store.platform.textures.push({ id, dataUrl: bytesToDataUrl(png, 'image/png'), name: `platform_${id}.png` }); }
+		const remap = {};
+		if (!store.platform.textures.length && map.has('platform.png')) {
+			store.platform.textures.push({ id: 1, dataUrl: bytesToDataUrl(map.get('platform.png'), 'image/png'), name: 'platform.png' });
+			remap[0] = 1; remap[1] = 1;
+		}
+		const first = store.platform.textures.length ? store.platform.textures[0].id : 1;
+		const g = pc.grid || {};
+		for (const k in g) { const v = g[k]; store.platform.grid[k] = (v === true) ? first : (remap[Number(v)] ?? Number(v)); }
 	}
 
 	// Objetos (frutas)
@@ -899,6 +933,7 @@ async function importProject(arrayBuffer) {
 		const m = fc.map || {}; for (const k in m) store.fruits.map[k] = Number(m[k]);
 	}
 	editors.platform.tool = null; editors.platform.imgs = {}; editors.objetos.tool = null; editors.objetos.imgs = {};
+	if (window.Eventos) window.Eventos.fromGodot(config.eventos);
 
 	// Passthrough: solo lo que la web todavía NO edita (plataformas, objetos…)
 	passFiles.clear();
@@ -975,10 +1010,26 @@ async function playSfx(key) {
 function blobToBase64(blob) {
 	return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
 }
+const POSTER_HTML = $('#game-poster') ? $('#game-poster').outerHTML : '';
+// Godot avisa con postMessage cuando el jugador sale del nivel: cerramos el juego
+// y volvemos al póster (en vez de ver el editor antiguo de Godot dentro del marco)
+window.addEventListener('message', (e) => {
+	if (e.origin !== location.origin || !e.data || e.data.type !== 'educraft:exit') return;
+	closeGame();
+});
+function closeGame() {
+	const f = $('#game-frame'); if (!f) return;
+	if (document.fullscreenElement) document.exitFullscreen?.();
+	f.remove();
+	if (POSTER_HTML && !$('#game-poster')) $('#game-shell').insertAdjacentHTML('afterbegin', POSTER_HTML);
+	if (window.Eventos) window.Eventos.despuesDeJugar();
+}
 async function launchGame() {
 	const shell = $('#game-shell'); if ($('#game-frame')) return;
 	const poster = $('#game-poster');
 	if (poster) poster.innerHTML = `<div class="text-center"><span class="material-symbols-rounded fill text-primary dark:text-primary-container text-[48px] animate-pulse">deployed_code</span><p class="mt-3 font-headline font-bold">Preparando tu juego…</p></div>`;
+	// La placa no puede estar abierta en dos sitios: la web la suelta y el juego la coge
+	if (window.Eventos) await window.Eventos.antesDeJugar();
 	// Construye el proyecto y déjalo en sessionStorage para que Godot lo lea y juegue directo
 	try {
 		const { files } = await buildProject();

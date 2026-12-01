@@ -138,6 +138,7 @@ var _log_lines   := []
 var _js_callback = null
 var _held_actions := []
 var _tamano := {"fuente": "", "invertir": false}   # control continuo del tamaño
+var _moviles := {"fuente": "", "invertir": false}  # control continuo de las plataformas móviles
 var _tamano_ultimo := 1.0
 var _ultimo_mon := {}
 
@@ -734,6 +735,11 @@ func _fuente_valor(fuente: String, d: Dictionary) -> float:
 	return clampf(t, -1.0, 1.0)
 
 func _actualizar_tamano(d: Dictionary) -> void:
+	# Plataformas móviles: el sensor marca hacia dónde y cuán rápido se mueven
+	var fm: String = _moviles["fuente"]
+	if fm != "":
+		var tm := _fuente_valor(fm, d)
+		Events.moving_control = -tm if _moviles["invertir"] else tm
 	var fuente: String = _tamano["fuente"]
 	if fuente == "": return
 	var t := _fuente_valor(fuente, d)
@@ -975,10 +981,12 @@ func _on_placa_msg(args) -> void:
 
 func _on_state_change(state: String) -> void:
 	_connected = (state == "CONNECTED")
+	Events.board_connected = _connected
 	if not _connected:
 		_release_all_held()
 		for w in _chips: _set_chip(w, false)
 		_set_tamano(1.0)
+		Events.moving_control = 0.0
 	_opt_placa.disabled = _connected
 	_lbl_estado.text = "Conectado" if _connected else "Desconectado"
 	_lbl_estado.add_theme_color_override("font_color", Color("#06a77d") if _connected else C_TEXT)
@@ -1015,6 +1023,7 @@ func _on_data_received(line: String) -> void:
 	var upper := line.strip_edges().to_upper()
 	_light_word(upper)
 	var matched := false
+	# Se ejecutan TODAS las reglas de esa palabra (una pila de bloques puede tener varias acciones)
 	for pair in _pairs:
 		if str(pair["keyword"]).strip_edges().to_upper() == upper and upper != "":
 			var action_id: String = pair["action"]
@@ -1023,7 +1032,6 @@ func _on_data_received(line: String) -> void:
 			var action_lbl: String = ACTIONS_LBLS[idx] if idx >= 0 else action_id
 			_push_log("[color=#e09f00]< " + line + "[/color]  [color=#06a77d]> " + action_lbl + "[/color]")
 			matched = true
-			break
 	if not matched:
 		_push_log("[color=#e09f00]< " + line + "[/color]  [color=#aaaaaa](sin acción)[/color]")
 
@@ -1046,9 +1054,23 @@ func _enviar(text: String, nota: String) -> void:
 	if not _connected:
 		_push_log("[color=#ff6b6b]No hay placa conectada[/color]")
 		return
-	if OS.has_feature("web"):
-		JavaScriptBridge.get_interface("window").enviarAPlaca(text)
-	_push_log("[color=#3a86ff]> " + text + "[/color]  [color=#aaaaaa]" + nota + "[/color]")
+	_ejecutar_secuencia(text, nota)
+
+## Envía uno o varios comandos separados por comas. "WAIT 0.5" espera medio segundo
+## (así guarda la web las pilas de bloques de «Juego -> Placa»).
+func _ejecutar_secuencia(text: String, nota: String) -> void:
+	for parte in text.split(","):
+		var cmd := parte.strip_edges()
+		if cmd == "": continue
+		if cmd.to_upper().begins_with("WAIT"):
+			var t := cmd.substr(4).strip_edges().to_float()
+			if t > 0.0:
+				await get_tree().create_timer(minf(t, 10.0)).timeout
+			continue
+		if not _connected: return
+		if OS.has_feature("web"):
+			JavaScriptBridge.get_interface("window").enviarAPlaca(cmd)
+		_push_log("[color=#3a86ff]> " + cmd + "[/color]  [color=#aaaaaa]" + nota + "[/color]")
 
 # ══ Eventos del juego ════════════════════════════════════════════════════════
 
@@ -1065,9 +1087,17 @@ func _connect_game_events() -> void:
 func _on_event_emit(event_id: String) -> void:
 	var kw: String = _keywords.get(event_id, "")
 	if kw.strip_edges() == "" or not _connected: return
-	if OS.has_feature("web"):
-		JavaScriptBridge.get_interface("window").enviarAPlaca(kw)
-	_push_log("[color=#3a86ff]> " + kw + "[/color]  [color=#aaaaaa]" + EVENT_LABELS.get(event_id, event_id) + "[/color]")
+	_ejecutar_secuencia(kw, EVENT_LABELS.get(event_id, event_id))
+
+## Conexión sin diálogo a la placa que ya se autorizó en el Creator Hub web.
+func auto_conectar(tipo: String) -> void:
+	if not OS.has_feature("web") or _connected: return
+	if tipo in PLACAS_IDS and tipo != _placa:
+		_placa = tipo
+		if _opt_placa: _opt_placa.selected = PLACAS_IDS.find(tipo)
+	if _placa == "echidna":
+		_send_umbrales()
+	JavaScriptBridge.get_interface("window").conectarPlacaAuto(_placa)
 
 func _execute_action(action_id: String) -> void:
 	if action_id == "": return
@@ -1108,6 +1138,7 @@ func get_eventos_data() -> Dictionary:
 		"word_actions": _pairs.duplicate(true),
 		"umbrales": _umbrales.duplicate(),
 		"tamano": _tamano.duplicate(),
+		"moviles": _moviles.duplicate(),
 	}
 
 func load_eventos_data(d: Dictionary) -> void:
@@ -1131,6 +1162,12 @@ func load_eventos_data(d: Dictionary) -> void:
 		for k in _sliders: _sync_slider(k)
 		_refresh_thresholds()
 		if _connected: _send_umbrales()
+	_moviles = {"fuente": "", "invertir": false}
+	if d.has("moviles") and typeof(d["moviles"]) == TYPE_DICTIONARY:
+		_moviles["fuente"] = str(d["moviles"].get("fuente", ""))
+		_moviles["invertir"] = bool(d["moviles"].get("invertir", false))
+	Events.moving_control_on = _moviles["fuente"] != ""
+	Events.moving_control = 0.0
 	if d.has("tamano") and typeof(d["tamano"]) == TYPE_DICTIONARY:
 		_tamano["fuente"] = str(d["tamano"].get("fuente", ""))
 		_tamano["invertir"] = bool(d["tamano"].get("invertir", false))
